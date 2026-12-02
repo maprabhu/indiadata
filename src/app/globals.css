@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/*
+ * IndiaData design tokens (Phase 1).
+ * Palette and typography follow docs/UI-DESIGN.md. Accents are muted on purpose:
+ * navy and blue carry the identity; saffron and green are used sparingly.
+ */
+@theme {
+  --color-ink-900: #0b1b2b;
+  --color-ink-700: #1c3348;
+
+  --color-navy-900: #081c30;
+  --color-navy-800: #0e2a47;
+  --color-navy-700: #143a5f;
+
+  --color-blue-700: #144a7d;
+  --color-blue-600: #1b5c9b;
+  --color-blue-500: #2a76be;
+  --color-blue-200: #bcd8ef;
+  --color-blue-100: #dcebf8;
+  --color-blue-50: #eef5fb;
+
+  --color-saffron-700: #8f5310;
+  --color-saffron-600: #b96a15;
+  --color-saffron-500: #d98324;
+  --color-saffron-100: #fbeedb;
+
+  --color-green-700: #22624a;
+  --color-green-600: #2c7a5b;
+  --color-green-100: #dcefe6;
+
+  --color-amber-700: #8a4f0c;
+  --color-amber-600: #a8620f;
+  --color-amber-100: #f8e8cf;
+
+  --color-red-700: #8a2f29;
+  --color-red-600: #a63a32;
+  --color-red-100: #f7dfdd;
+
+  --color-bg-50: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-border: #dde5ed;
+  --color-border-strong: #c3d1de;
+  --color-muted-600: #5a6b7c;
+  --color-muted-500: #6f8091;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-bg-50);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-600);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-blue-100);
+    color: var(--color-ink-900);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Subtle dot field used behind the hero. Decorative only. */
+@utility dot-field {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgb(255 255 255 / 0.14) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}

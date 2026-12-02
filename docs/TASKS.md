@@ -3,8 +3,8 @@
 Live task tracker. Update status only after the work is actually done and verified.
 
 **Legend:** `[ ]` pending · `[~]` in progress · `[x]` done and verified · `[!]` blocked
-**Last updated:** 2026-11-28
-**Current stage:** Stage 1 — project foundation complete (pending owner review)
+**Last updated:** 2026-11-29
+**Current stage:** Stage 1 — foundation complete, pending owner review. Phase 1 — frontend foundation implemented and verified.
 
 ---
 
@@ -76,17 +76,36 @@ IndiaData, and obtain approval before activation.
 
 ## Phase 1 — UI foundation and responsive layout
 
-Status: **Pending** (not authorized)
+Status: **[x]** Done and verified (implemented, typechecked, linted, and E2E tested).
 
-- [ ] Initialize Next.js app with TypeScript strict and Tailwind CSS.
-- [ ] Establish design tokens from `docs/UI-DESIGN.md`.
-- [ ] Build the application shell: header, primary navigation, footer.
-- [ ] Add responsive layout primitives and breakpoints.
-- [ ] Add base components (buttons, cards, badges, containers, typography).
-- [ ] Add loading, empty, error, and not-found states.
-- [ ] Add a provenance/source-attribution component.
-- [ ] Establish accessibility baseline (landmarks, focus, keyboard).
-- [ ] Verify responsive behaviour and record results.
+- [x] Initialize Next.js app with TypeScript strict and Tailwind CSS.
+- [x] Establish design tokens from `docs/UI-DESIGN.md`.
+- [x] Build the application shell: header, primary navigation, footer.
+- [x] Add responsive layout primitives and breakpoints.
+- [x] Add base components (buttons, cards, badges, containers, typography).
+- [x] Add loading, empty, error, and not-found states.
+- [x] Add homepage sections: hero, categories, map preview, visualization, states, datasets, insights.
+- [x] Add demo-labelled search over a static demonstration catalogue.
+- [x] Add initial route shells for /, /explore, /states, /categories, /insights, /about, /sources, /how-it-works, /disclaimer, /privacy, /contact.
+- [x] Establish accessibility baseline (landmarks, focus, keyboard, labels).
+- [x] Verify responsive behaviour at mobile/tablet/desktop (E2E tested).
+- [x] Add SEO metadata and robots.txt (noindex for preview).
+- [x] Add Playwright E2E tests; 78/78 passing.
+- [x] Type checking and linting pass.
+- [x] Security review completed by security-reviewer agent (PASS, no Critical/High;
+      one Low finding — unbounded search input — fixed with `maxLength={200}` and a
+      query cap in `src/lib/search.ts`).
+- [x] QA review completed directly by the Orchestrator against the Phase 1
+      definition of done (the `qa` subagent could not run because the account reached
+      its free usage limit). Checks performed: no fabricated statistics in `src/`,
+      demo data labelled on every surface, no network calls, no secrets, no
+      unrestricted endpoints, noindex/robots disallow, all 11 routes present, E2E and
+      static checks re-run after the security fix.
+- [ ] Independent `qa` agent sign-off — deferred until the usage limit resets; the
+      Orchestrator review above stands in for it meanwhile and is recorded here as
+      such.
+
+No Phase 2 work has been started.
 
 ---
 

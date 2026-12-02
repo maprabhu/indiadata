@@ -6,10 +6,10 @@ IndiaData is an independent public-data exploration and visualization platform. 
 makes Indian government datasets easier to discover, explore, compare, understand,
 and visualize.
 
-> **Status: foundation complete (pending owner review).** The project structure,
-> rules, agents, and documentation are in place. No website, API integration, or data
-> feature has been implemented yet. Nothing in this repository should be read as a
-> working product.
+> **Status: Phase 1 — frontend foundation complete.** The application shell, design
+> system, homepage, route shells, demo-only search, and Playwright tests are implemented
+> and verified. No live OGD API connection, database, or real dataset exists yet; all
+> data shown is clearly labelled demonstration content.
 
 ## Vision
 
@@ -26,7 +26,7 @@ Open Government Data Platform or any government body.
 | Area | Status |
 | --- | --- |
 | Project foundation (structure, rules, agents, docs) | Complete (pending owner review) |
-| UI foundation and responsive layout | Not started |
+| UI foundation and responsive layout | Complete (Phase 1) |
 | OGD API integration | Not started |
 | Dataset catalogue | Not started |
 | Exploration pages and visualizations | Not started |
@@ -61,7 +61,13 @@ indiadata/
 │   └── skills/            # Two active skills; four placeholders
 ├── docs/                  # Project, architecture, API, design, testing docs
 │   └── decisions/         # Architecture decision records
-├── src/                   # Application source (empty until Phase 1)
+├── src/                   # Application source
+│   ├── app/               # Next.js App Router routes and global styles
+│   ├── components/        # Reusable UI, layout, data, chart, and search components
+│   ├── config/            # Site, category, and state configuration
+│   ├── data/demo/         # Clearly labelled demonstration catalogue and chart data
+│   ├── lib/               # Client-safe helpers (search, class names)
+│   └── types/             # Shared TypeScript types
 ├── scripts/               # Dataset discovery and verification tooling
 ├── tests/                 # Unit and integration tests
 ├── e2e/                   # Playwright end-to-end tests
@@ -72,7 +78,7 @@ indiadata/
 
 The roadmap is planned, not completed:
 
-1. UI foundation and responsive layout
+1. UI foundation and responsive layout — **complete (Phase 1)**
 2. OGD API integration and secure API layer
 3. Dataset discovery and verified metadata catalogue
 4. Dataset exploration and detail pages
@@ -120,9 +126,39 @@ Agents and responsibilities are described in
 
 ## Getting started
 
-There is nothing to run yet. Application dependencies are intentionally not
-installed during foundation setup. Setup instructions will be added when Phase 1 is
-authorized.
+Phase 1 runs locally with Node.js 20+ and npm.
+
+```sh
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Quality checks:
+
+```sh
+npm run typecheck  # tsc --noEmit
+npm run lint       # eslint .
+npm run build      # next build
+npm run test:e2e   # builds, then starts the app and runs Playwright
+```
+
+Environment variables are documented in `.env.example`; copy it to `.env.local` and
+leave values empty until a later phase needs them. No OGD key is used in Phase 1.
+
+### What you will see
+
+- A homepage with a labelled demonstration catalogue search, category shortcuts, an
+  honest map placeholder, a demo chart with a data-table fallback, state previews,
+  dataset cards, and an insights preview.
+- Route shells for `/explore`, `/states`, `/categories`, `/insights`, `/about`,
+  `/sources`, `/how-it-works`, `/disclaimer`, `/privacy`, and `/contact`.
+- Every demo record and chart is labelled "Demonstration data — not a real statistic".
+
+### What is deliberately absent
+
+- No OGD API connection, API key, proxy endpoint, or database.
+- No state dashboards, comparisons, rankings, or real charts.
+- No claim that any dataset is verified or live.
 
 ## Licence
 

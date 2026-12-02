@@ -1,7 +1,8 @@
 # IndiaData — UI Design
 
-**Status:** Stage 1 — proposal only. No component, page, style, or token described here
-exists yet. Everything is planned and subject to change during Phase 1.
+**Status:** Implemented in Phase 1. Tokens, components, and layout described here now
+exist in `src/app/globals.css` and `src/components/`. Deviations from this proposal are
+noted inline.
 
 **Scope note:** This document defines intent and rules for future UI work. It does not
 describe implemented behaviour. [`AGENTS.md`](../AGENTS.md) takes precedence over it.
@@ -98,46 +99,50 @@ alone; an independence note reachable from the header or footer.
 
 ## 7. Planned reusable components
 
-None of these exist. They are proposed as the shared vocabulary for later phases.
+Components implemented in Phase 1 under `src/components/`:
 
-| Component | Intended role |
-| --- | --- |
-| `AppHeader` | Wordmark, primary navigation, mobile trigger |
-| `PrimaryNav` / `MobileNavDrawer` | Section navigation, keyboard operable |
-| `PageShell` | Container, spacing, breadcrumb slot, footer slot |
-| `Breadcrumbs` | Location within the catalogue hierarchy |
-| `DatasetCard` | Title, summary, coverage, unit, verification status |
-| `VerificationBadge` | Verified / unverified / planned — always with a text label |
-| `ProvenanceBlock` | Source name, URL, identifier, retrieval time, licence |
-| `StatTile` | Single metric with unit, period, and source |
-| `ChartFrame` | Title, subtitle, unit, legend, caveat, and source slot |
-| `DataTable` | Accessible, sortable table; text alternative to charts |
-| `MissingValueCell` | Distinct rendering for missing, suppressed, not applicable |
-| `FilterBar` / `SearchInput` | Discovery controls with labelled inputs |
-| `CategoryPill` / `StateSelector` | Navigation and filtering affordances |
-| `LimitationNote` | Inline caveat about coverage, period, or compatibility |
-| `EmptyState` / `ErrorPanel` | Honest states without fake fallback data |
-| `AppFooter` | Independence statement, source links, document links |
+| Component | File | Status |
+| --- | --- | --- |
+| `AppHeader` / `SiteHeader` | `layout/site-header.tsx` | Implemented |
+| `PrimaryNav` / mobile drawer | `layout/site-header.tsx` | Implemented |
+| `SiteFooter` | `layout/site-footer.tsx` | Implemented |
+| `PageShell` / `PageContainer` | `ui/section.tsx` | Implemented |
+| `Breadcrumbs` | `ui/breadcrumbs.tsx` | Implemented |
+| `PageHeader` | `layout/page-header.tsx` | Implemented |
+| `DatasetCard` | `data/dataset-card.tsx` | Implemented (demo records) |
+| `CategoryCard` | `data/category-card.tsx` | Implemented |
+| `StateCard` | `data/state-card.tsx` | Implemented |
+| `Button` / `ButtonLink` | `ui/button.tsx` | Implemented |
+| `Badge` | `ui/badge.tsx` | Implemented |
+| `DemoDataLabel` | `ui/demo-data-label.tsx` | Implemented |
+| `DemoNotice` | `ui/demo-notice.tsx` | Implemented |
+| `ChartFrame` | `charts/chart-frame.tsx` | Implemented |
+| `DemoLineChart` | `charts/demo-line-chart.tsx` | Implemented (ECharts) |
+| `Icon` | `ui/icon.tsx` | Implemented (inline SVG set) |
+| `EmptyState` / `NoResultsState` / `ErrorState` / `LoadingState` | `ui/states.tsx` | Implemented |
+| `Prose` | `ui/prose.tsx` | Implemented |
+| `DatasetSearch` | `search/dataset-search.tsx` | Implemented (demo, client-side) |
 
-Component rules: typed props, no hidden data fetching, no embedded copy that asserts
-unverified facts, and no component that renders a chart without a unit and source slot.
+Component rules from this section (typed props, no hidden data fetching, no embedded
+unverified facts, chart requires unit+source slot) are all honoured in Phase 1.
 
 ## 8. Planned homepage sections
 
-Described for later phases; not implemented.
+Implemented in Phase 1 on `/` (`src/app/page.tsx`):
 
-1. **Independence statement** — near the top: independent project, not a government
-   site, source is the OGD Platform India.
-2. **Hero** — name, tagline, one-sentence purpose, and a search entry point.
-3. **Entry points** — three or four cards linking to Explore, States, Categories,
-   Insights.
-4. **Featured verified datasets** — drawn only from catalogue entries marked verified.
-5. **Category preview** — the proposed categories with their current data coverage.
-6. **How the data works** — a short explainer on provenance, units, and limitations.
-7. **Footer** — independence note, source attribution, and links to About and docs.
+1. Independence statement — shown as a banner just below the hero ("Independent project... not a government website").
+2. Hero — name, tagline, one-sentence purpose, and a search entry point. Implemented (`home/hero.tsx`).
+3. Entry points — category shortcut cards (8 featured of 20 planned) linking to Explore. Implemented (`home/category-section.tsx`).
+4. Featured datasets — three labelled demo records. Implemented (`home/datasets-section.tsx`).
+5. Category preview — all 20 categories grouped on /categories; 8 featured on homepage.
+6. India map exploration section — honest placeholder panel stating no boundaries drawn yet; no fabricated statistics. Implemented (`home/map-section.tsx`).
+7. Featured visualization — labelled demo line chart with data-table fallback. Implemented (`home/visualization-section.tsx`).
+8. Explore states — six preview state cards linking to /states. Implemented (`home/states-section.tsx`).
+9. Insights preview — five planned capabilities with "Planned" badges. Implemented (`home/insights-section.tsx`).
+10. Footer — branding, navigation, independence statement, source attribution, legal links. Implemented (`layout/site-footer.tsx`).
 
-If verified data is not yet available for a section, the section should be omitted or
-shown as explicitly pending — never filled with invented numbers.
+Per section 7 of this document, no section is filled with invented numbers; all demo
+content is visibly labelled "Demonstration data — not a real statistic".
 
 ## 9. Accessibility principles
 

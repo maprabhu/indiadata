@@ -1,13 +1,11 @@
 # IndiaData — Testing
 
-> **Planned strategy — not implemented.**
-> No test suite exists. `tests/unit/`, `tests/integration/`, and `e2e/` contain only `.gitkeep`
-> files, and no `package.json` has been created. Everything below describes intended practice
-> for later phases, not running tests. Where this document and `AGENTS.md` disagree,
-> `AGENTS.md` wins.
+> **Phase 1 implemented.** A Playwright Test suite now exists under `e2e/` and runs
+> against the built app. Unit and integration suites are still planned for later
+> phases. Where this document and `AGENTS.md` disagree, `AGENTS.md` wins.
 
-**Status:** Stage 1 — foundation. Planning only.
-**Named tooling:** Playwright Test for end-to-end tests, Playwright MCP when configured. Every
+**Status:** Phase 1 — E2E suite implemented and executed; unit/integration planned.
+**Named tooling:** Playwright Test (installed, Phase 1), Playwright MCP when used by agents. Every
 other tool named here is proposed, not approved.
 
 ---
@@ -62,15 +60,30 @@ empty result, rate limit).
 
 ## 5. Playwright Test (end-to-end)
 
-Playwright Test is the named E2E framework. It is not installed.
+Playwright Test is installed (`@playwright/test`) and configured in
+`playwright.config.ts`. `npm run test:e2e` builds the app first (via a `pretest:e2e`
+hook) and the config then starts the production server with `npm run start`, running
+against `http://127.0.0.1:3000` in two projects: Desktop Chrome and a mobile profile
+(Pixel 5).
 
-**Planned scope:** discovery → dataset detail → chart interaction → provenance visible; provenance
-and disclaimer text wherever data is rendered; demonstration data visibly labelled; navigation and
-deep links; 404s; empty and error states, not only happy paths.
+**Phase 1 coverage (78 tests, all passing when last executed):**
 
-**Conventions:** tests in `e2e/**`, shared fixtures and page objects in `e2e/support/**`;
-role- and label-based locators, never CSS chains or XPath; no `waitForTimeout` — wait on state;
-each test creates its own state; traces and screenshots captured on failure only.
+| File | Covers |
+| --- | --- |
+| `e2e/homepage.spec.ts` | Branding, tagline, independence note, primary navigation, homepage sections, demo labels, category shortcuts, footer links |
+| `e2e/search.spec.ts` | Homepage search submit, matching results, no-results state, invalid category fallback, clear button |
+| `e2e/routes.spec.ts` | All 11 route shells load with an h1, no critical console errors, 404 page, skip link |
+| `e2e/responsive.spec.ts` | Mobile drawer, no horizontal overflow at 375/768/1440, navigation and search present at each breakpoint |
+| `e2e/a11y.spec.ts` | Single h1, focus indicators, labelled search input, demo label, chart description, button names, skip link |
+
+**Planned scope for later phases:** dataset detail → chart interaction → provenance
+visible; empty and error states beyond the Phase 1 shells.
+
+**Conventions:** tests in `e2e/**`; role-, label-, and stable CSS locators; no
+`waitForTimeout` — wait on state; each test creates its own state; traces and
+screenshots captured on failure only. Note: Playwright's accessibility tree in this
+environment did not expose the search `<input>` as a `textbox` role, so those tests
+use `input[type="search"]` and text-based assertions instead.
 
 ## 6. Playwright MCP — configured (owner-approved)
 

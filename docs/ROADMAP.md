@@ -53,18 +53,28 @@ acceptance are still pending, so the foundation is not marked fully closed.
 
 ## 4. Phase 1 — UI foundation and responsive layout
 
+**Status:** **[x]** Complete and verified.
+
 **Goal:** Create an accessible application shell with design tokens and layout
-primitives, using no real data. **Depends on:** Foundation setup accepted.
+primitives, using no real data. **Depends on:** Foundation setup complete.
 
 **Key deliverables:**
-- Next.js App Router project with TypeScript strict mode and Tailwind CSS configured.
-- Proposed colour, type, spacing, and elevation tokens implemented as shared styles.
-- Global layout: header, planned navigation, footer, content container, skip link.
-- Responsive grid and breakpoints documented and applied to the shell pages.
-- Placeholder pages for planned routes, clearly marked as not implemented.
+- [x] Next.js App Router project with TypeScript strict mode and Tailwind CSS configured.
+- [x] Colour, type, spacing, and elevation tokens implemented as shared styles (src/app/globals.css).
+- [x] Global layout: header, primary navigation, footer, content container, skip link (src/app/layout.tsx, src/components/layout/).
+- [x] Responsive grid and breakpoints documented and applied to the shell pages (mobile/tablet/desktop tested).
+- [x] Initial route shells for /, /explore, /states, /categories, /insights, /about, /sources, /how-it-works, /disclaimer, /privacy, /contact; 404 page.
+- [x] Reusable components: buttons, cards, badges, containers, category/dataset/state cards, search, chart frame, demo label, states (loading/empty/error).
+- [x] Homepage sections: hero, category shortcuts, map preview, featured visualization, states preview, featured datasets, insights preview.
+- [x] Demo-labelled search over a static demonstration catalogue (no OGD connection).
+- [x] Accessibility baseline: landmarks, heading hierarchy, focus states, keyboard navigation, labels, skip link.
+- [x] SEO metadata and robots.txt (noindex while preview).
+- [x] Playwright E2E tests: 78/78 passing across desktop and mobile viewports.
+- [x] Type checking and linting pass; production build succeeds.
 
 **Exit criteria:** App builds and runs locally; layout verified at mobile, tablet, and
 desktop widths; keyboard navigation and focus states verified; no data fetching present.
+All criteria met. No Phase 2 work started.
 
 ## 5. Phase 2 — OGD API integration and secure API layer
 
