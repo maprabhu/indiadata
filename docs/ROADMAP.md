@@ -26,7 +26,7 @@ approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
 | --- | --- | --- |
 | Foundation | Project foundation setup (prerequisite stage) | Complete (pending owner review) |
 | 1 | Frontend Foundation & UI | Implemented — acceptance pending |
-| 2 | OGD API Integration | Implemented (one resource) — authenticated verification pending |
+| 2 | OGD API Integration | Implemented (one resource) — verified-api; authenticated HTTP 200 observed 2026-12-04 |
 | 3 | Dataset Discovery | Not started |
 | 4 | Dataset Exploration | Not started |
 | 5 | Visualization Engine | Not started |
@@ -38,7 +38,8 @@ approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
 
 Phase 1 deliverables exist and its technical checks were executed; formal acceptance
 still requires owner sign-off. Phase 2 was authorized and implemented for one
-catalogue-listed resource; its authenticated response is still unobserved. Status
+catalogue-listed resource; an authenticated HTTP 200 response was observed on the
+deployed route on 2026-12-04 and the catalogue entry is `verified-api`. Status
 values change only when work has actually been performed and verified.
 
 ## 3. Foundation setup (Stage 1) — Complete (pending owner review)
@@ -78,8 +79,9 @@ primitives, using no real data. **Depends on:** Foundation setup complete.
 - [x] Accessibility baseline: landmarks, heading hierarchy, focus states, keyboard navigation, labels, skip link.
 - [x] SEO metadata and robots.txt (noindex while preview).
 - [x] Playwright E2E tests: 90/90 passing across desktop and mobile viewports at
-      Phase 1 sign-off (the suite is now 96 tests with the Phase 2 OGD-page cases),
-      including chart table fallback and a no-overflow sweep over all routes.
+      Phase 1 sign-off (the suite is now 100 tests with the Phase 2 OGD-page cases
+      and hardening tests), including chart table fallback and a no-overflow sweep
+      over all routes.
 - [x] Type checking and linting pass; production build succeeds.
 - [x] Accessibility audit on `/`, `/states`, and a no-results `/explore` view passes
       Lighthouse accessibility with no failures (contrast and heading order fixed).
