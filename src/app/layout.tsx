@@ -7,8 +7,9 @@ import "./globals.css";
 
 /**
  * Canonical/Open Graph URLs must not silently point at localhost in a deployed
- * environment. A local build falls back to localhost; Vercel builds must supply an
- * absolute `NEXT_PUBLIC_APP_URL`.
+ * environment. An explicit `NEXT_PUBLIC_APP_URL` wins; otherwise Vercel's
+ * system-provided deployment domain is used. A local build falls back to
+ * localhost.
  */
 function resolveSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
@@ -24,9 +25,16 @@ function resolveSiteUrl(): string {
     return configured;
   }
 
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    return `https://${vercelHost.replace(/^https?:\/\//, "")}`;
+  }
+
   if (process.env.VERCEL) {
     throw new Error(
-      "NEXT_PUBLIC_APP_URL is required for canonical URLs in a deployed build.",
+      "A canonical URL is required for a deployed build: set NEXT_PUBLIC_APP_URL or provide VERCEL_PROJECT_PRODUCTION_URL.",
     );
   }
 

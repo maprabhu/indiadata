@@ -117,7 +117,8 @@ complete; formal owner acceptance has not been recorded, so Phase 1 is not marke
       resolved); security headers added and `X-Powered-By` disabled; privacy copy
       corrected to describe server-processed search URLs; invalid `category` values
       capped and no longer echoed; Playwright MCP docs pinned to the configured
-      version. Deployment-time `NEXT_PUBLIC_APP_URL` validation added. A
+      version. Deployment-time canonical URL validation was added; Vercel builds
+      fall back to its own deployment domain when `NEXT_PUBLIC_APP_URL` is unset. A
       zero-dependency `npm run check:secrets` check now guards against committed env
       files and non-empty secret assignments in tracked files and history.
 - [x] QA review completed by the `qa` agent: PASS WITH GAPS; the reported gaps

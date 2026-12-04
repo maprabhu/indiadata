@@ -200,7 +200,7 @@ guarantee that it cannot become an archive of dataset records.
 | Variable (name only) | Scope | Purpose |
 | --- | --- | --- |
 | `DATA_GOV_IN_API_KEY` | Server | Authenticates server-side OGD API calls |
-| `NEXT_PUBLIC_APP_URL` | Public | Canonical app URL for metadata and links |
+| `NEXT_PUBLIC_APP_URL` | Public | Optional canonical app URL; Vercel builds fall back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` |
 
 The upstream base URL is a fixed constant (`https://api.data.gov.in`), not an
 environment variable; it is injectable only in tests. `.env.example` contains only
