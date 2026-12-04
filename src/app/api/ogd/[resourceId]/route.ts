@@ -17,5 +17,16 @@ export async function GET(
   { params }: { params: Promise<{ resourceId: string }> },
 ) {
   const { resourceId } = await params;
-  return handleVerifiedOgdRequest(request, resourceId);
+
+  // The Edge runtime exposes the dynamic segment as a query parameter as well
+  // as a path segment. Remove the framework-added copy so the handler validates
+  // only caller-supplied parameters.
+  const url = new URL(request.url);
+  url.searchParams.delete("resourceId");
+  const sanitized = new Request(url.toString(), {
+    method: request.method,
+    headers: request.headers,
+  });
+
+  return handleVerifiedOgdRequest(sanitized, resourceId);
 }
