@@ -105,6 +105,8 @@ function errorMessage(code: string): string {
       return "The OGD API did not respond in time. No data has been substituted.";
     case "UPSTREAM_RATE_LIMITED":
       return "The OGD API is temporarily rate-limiting requests. Please try again later.";
+    case "TOO_MANY_REQUESTS":
+      return "Too many requests were sent in a short time. Please wait a moment and try again. No data has been substituted.";
     case "UPSTREAM_INVALID_RESPONSE":
       return "The OGD API returned an unexpected response. No data has been substituted.";
     default:
@@ -156,7 +158,12 @@ export function LiveMandiExplorer({
         if (controller.signal.aborted) return;
 
         if (!response.ok) {
-          const code = isError(body) ? body.error.code : "NETWORK";
+          const code =
+            response.status === 429
+              ? "TOO_MANY_REQUESTS"
+              : isError(body)
+                ? body.error.code
+                : "NETWORK";
           setState({ kind: "error", code, message: errorMessage(code) });
           return;
         }

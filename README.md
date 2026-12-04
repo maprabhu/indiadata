@@ -106,11 +106,11 @@ architecture has **no permanent database** for fetched dataset records or histor
 data; only a versioned catalogue of source metadata is kept in the repository.
 
 A dataset is presented as API-connected only after its endpoint and response shape
-have been verified and recorded. The one connected resource was checked against
-the source's published metadata; its authenticated response has not yet been
-observed because the key is configured only in Vercel. See
-[`docs/DATA-DISCOVERY.md`](docs/DATA-DISCOVERY.md) §16 for the recorded evidence and
-open items.
+have been verified and recorded. The one connected resource (Daily Mandi Prices) was
+verified against the source's published metadata, and an authenticated HTTP 200
+response was observed on the deployed route on 2026-12-04. The catalogue entry is
+`verified-api` with observed evidence recorded in
+[`docs/DATA-DISCOVERY.md`](docs/DATA-DISCOVERY.md) §16.1.
 
 ## Data integrity principles
 
@@ -160,6 +160,11 @@ on the server; never prefix it with `NEXT_PUBLIC_`, commit it, or paste it into 
 issue. Without a key the OGD page shows a safe "data unavailable" state, not
 substituted data.
 
+**Production key isolation:** `DATA_GOV_IN_API_KEY` must be scoped to the Vercel
+Production environment only. Preview deployments must not receive the production
+key; they return `LIVE_DATA_UNAVAILABLE` (503) by design. A dedicated test key for
+Preview is opt-in via `OGD_ALLOW_PREVIEW_KEY=true` (not recommended).
+
 ### What you will see
 
 - A homepage with a labelled demonstration catalogue search, category shortcuts, an
@@ -178,7 +183,9 @@ substituted data.
 ### What is deliberately absent
 
 - No database, cache, historical archive, or unrestricted proxy.
-- No production-grade rate limiting; see `docs/API-CONTRACTS.md` §16.5.
+- No production-grade rate limiting published; a Vercel WAF rule is prepared (not published) and documented in `docs/API-CONTRACTS.md` §16.5.
+- The Edge runtime is required today because the source refused the default `iad1` region; Next.js marks Edge as deprecated and a Node.js migration in `bom1` is tracked.
+- Preview deployments are isolated from the production OGD key and fail closed with `LIVE_DATA_UNAVAILABLE`.
 - No state dashboards, comparisons, rankings, or real charts yet.
 - Only one dataset has an OGD connection configured; do not read the demo catalogue as verified data.
 

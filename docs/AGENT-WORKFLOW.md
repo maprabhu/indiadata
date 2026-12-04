@@ -210,7 +210,7 @@ registered until they pass the same process.
 | --- | --- | --- |
 | `frontend-design` | **Active** | Adapted from `anthropics/skills` (Apache-2.0). Craft guidance for typography, layout, hierarchy, motion, and interface copy, constrained by `docs/UI-DESIGN.md` and the data-integrity rules. See `SOURCE.md`. |
 | `playwright-testing` | **Active** | Adapted from `currents-dev/playwright-best-practices-skill` (MIT). Playwright guidance with IndiaData rules: offline fixtures, no live OGD calls, missing ≠ zero, provenance and unit assertions, executed-vs-written reporting. See `SOURCE.md`. |
-| `ogd-api-integration` | Placeholder | OGD API conventions: resource and field access, pagination, rate limits, error handling, server-side key handling |
+| `ogd-api-integration` | Placeholder | OGD API conventions: resource and field access, pagination, rate limits, error handling, server-side key handling. Hardening added: Preview isolation via `OGD_ALLOW_PREVIEW_KEY`, pagination boundary at `MAX_OFFSET = 5000`, prepared Vercel WAF rule, Edge runtime deprecation tracked. |
 | `data-discovery` | Placeholder | Structured dataset research: endpoint checks, metadata capture, provenance recording, catalogue entry format |
 | `data-visualization` | Placeholder | ECharts and Leaflet practice: encodings, missing values, axis and unit honesty, accessibility |
 | `india-data-quality` | Placeholder | Indian statistical context: lakh/crore, fiscal vs calendar years, state/UT and district changes, comparability warnings |

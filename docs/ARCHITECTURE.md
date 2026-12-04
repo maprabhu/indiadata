@@ -212,6 +212,12 @@ history, and built client assets for key names and key-bearing query strings.
 Diagnostic logs contain only stable error codes. Secrets are configured per
 environment (local, preview, production) and never shared across them.
 
+The OGD key reader (`src/lib/ogd/env.ts`) enforces Preview isolation: when
+`VERCEL_ENV=preview` and `OGD_ALLOW_PREVIEW_KEY` is not `true`, the key is
+treated as absent and the route returns `LIVE_DATA_UNAVAILABLE` (503). Local
+development uses `.env.local`; the production key is scoped to Vercel Production
+only.
+
 ## 10. Deployment on Vercel
 
 - Next.js App Router deploys with server rendering and Route Handlers as
@@ -220,10 +226,12 @@ environment (local, preview, production) and never shared across them.
   source (`ECONNREFUSED`); the Edge runtime executed in `bom1` and reached it.
 - No persistent filesystem is assumed; the app must not rely on local disk for
   state, which reinforces the no-permanent-storage rule.
-- `DATA_GOV_IN_API_KEY` is configured per environment in Vercel and is server-scoped;
-  it is never exposed to the client bundle.
+- `DATA_GOV_IN_API_KEY` is configured in Vercel **Production only**; Preview
+  deployments do not receive it. The key is server-scoped and never exposed to
+  the client bundle.
 - Preview deployments are untrusted and must not receive production credentials
-  or broader upstream access than needed.
+  or broader upstream access than needed. The route fails closed with
+  `LIVE_DATA_UNAVAILABLE` when the key is absent.
 - Serverless limits (timeout, memory, cold start) constrain upstream call design;
   the implemented client uses an 8-second timeout covering the body read, and it
   does not follow redirects.
@@ -234,6 +242,20 @@ environment (local, preview, production) and never shared across them.
   on the deployed route on 2026-12-04 and recorded in `docs/DATA-DISCOVERY.md`
   §16.1. The catalogue entry is `verified-api`. Sentinel conventions remain a
   documented limitation.
+- **Pagination boundary enforced:** the route never advertises `hasMore: true`
+  when the next page would start beyond `MAX_OFFSET = 5000`. The frontend Next
+  button is disabled accordingly. Tests cover offsets 4990, 5000, 4995, and
+  empty pages near the boundary.
+- **Prepared Vercel WAF rate-limiting rule:** a narrowly scoped rule for
+  `/api/ogd/*` using IP-based Fixed Window (100 requests / 60s, action `Log`)
+  is documented in `docs/API-CONTRACTS.md` §17. It is not published; owner
+  approval is required.
+- **Edge runtime deprecation tracked:** Next.js 16 marks `runtime = "edge"` as
+  deprecated. A Node.js function in the `bom1` region was tested locally and
+  returned `502 UPSTREAM_AUTH` from `iad1`, confirming the source still refuses
+  the default region. The Edge runtime remains the working configuration; a
+  follow-up will re-test when Next.js removes the deprecation or when a Node.js
+  function can be deployed to `bom1` with the production key.
 
 ## 11. Playwright MCP integration
 

@@ -167,8 +167,10 @@ through the deployed route on 2026-12-04.
       HTTP 200, `records` and `total` present, fields matching the published list,
       no update-time field, `Arrival_Date` in `DD/MM/YYYY`.
 - [ ] Add production-grade rate limiting. No shared limiter exists; an in-memory
-      fake was deliberately rejected. See `docs/API-CONTRACTS.md` §16.5. The
-      endpoint is documented as abuse-exposed until a shared limiter exists.
+      fake was deliberately rejected. A Vercel WAF rate-limiting rule is prepared
+      and documented in `docs/API-CONTRACTS.md` §17 (owner review required; not
+      published). The endpoint is documented as abuse-exposed until a shared
+      limiter exists.
 - [x] Independent security review of the Phase 2 changes completed. Findings
       addressed: status/copy demoted while unconfirmed, streamed response cap added,
       extra error/redirect/oversize tests added, and docs/ADR reconciled. The
@@ -177,8 +179,21 @@ through the deployed route on 2026-12-04.
 - [ ] Exhaustively observe source missing-value sentinels; only `null`/empty strings
       have been observed so far, and the limitation is shown in the UI.
 - [ ] Revisit the Edge runtime if Next.js removes it (currently deprecated) or move
-      the route to a region the source accepts on the Node runtime.
+      the route to a region the source accepts on the Node runtime. A local Node.js
+      test returned `502 UPSTREAM_AUTH` from `iad1`; the source still refuses the
+      default region. Edge remains the working configuration.
+- [x] Production key isolation: Preview deployments fail closed with
+      `LIVE_DATA_UNAVAILABLE` (503) unless explicitly opted in with
+      `OGD_ALLOW_PREVIEW_KEY=true` (not recommended). Local development uses
+      `.env.local`. The key reader in `src/lib/ogd/env.ts` enforces this.
+- [x] Pagination boundary fix: `MAX_OFFSET = 5000` enforced in handler and
+      frontend. `hasMore` never advertises a page the route would reject. Unit tests
+      cover offsets 4990, 5000, 4995, and empty pages near the boundary. E2E test
+      verifies the Next button is disabled at the boundary.
 - [ ] Rotate the exposed Phase 1 key (owner action, tracked above).
+- [ ] Owner: confirm the old OGD key has been revoked or invalidated in the OGD
+      account. Remove the sensitive OpenCode session that retained the old value.
+      Verify the replacement key works in Production.
 
 ### Verified (commands actually run, results observed)
 

@@ -107,13 +107,17 @@ verified access to the OGD API.
 - [x] Environment variable handling (`.env.example` name only) and secret redaction.
 - [x] Safe, generic client-facing error responses.
 - [x] API contract documentation and verification notes.
-- [ ] Production-grade rate limiting (no shared limiter; documented, not faked).
-- [ ] Authenticated live-source exercise with results recorded.
+- [x] Authenticated live-source exercise with results recorded (2026-12-04).
+- [x] Production key isolation: Preview deployments fail closed (`LIVE_DATA_UNAVAILABLE`) without the production key; local development uses `.env.local`.
+- [x] Pagination boundary fix: `MAX_OFFSET = 5000` is enforced; `hasMore` never advertises a page the route would reject.
+- [ ] Production-grade rate limiting (no shared limiter; documented, not faked). A Vercel WAF rule is prepared and documented in `docs/API-CONTRACTS.md` §17 for owner review.
+- [ ] Edge runtime migration: currently required because the source refuses `iad1`; Next.js marks Edge as deprecated. Node.js in `bom1` was tested locally and still refused; follow-up tracked.
 
 **Exit criteria:** No secret reaches the client bundle or logs; arbitrary upstream URLs
 and query strings are rejected; endpoints documented and exercised against the live
-source, with results recorded. The first three are observed; the live-source exercise
-is pending because the key is configured only in Vercel.
+source, with results recorded; Preview isolation verified; pagination boundary
+enforced; rate-limiting rule prepared for owner review; runtime constraint
+documented.
 
 ## 6. Phase 3 — Dataset Discovery
 

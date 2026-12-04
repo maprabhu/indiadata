@@ -19,7 +19,11 @@ const RESOURCE_ID_PATTERN =
 const ALLOWED_PARAMS = new Set(["limit", "offset"]);
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
-const MAX_OFFSET = 5_000;
+/**
+ * Highest offset the route accepts. A page may start exactly here, but the
+ * next page must not be advertised if it would start beyond this value.
+ */
+export const MAX_OFFSET = 5_000;
 
 export type OgdHandlerOptions = {
   resourceId: string;
@@ -205,11 +209,17 @@ export async function handleOgdRequest(
       normalizeRecord(record, resource),
     );
     const total = result.total;
-    const hasMore =
-      records.length > 0 &&
-      (total !== null
+
+    // A page starts at `offset`; the next page starts at `offset + limit`.
+    // Never advertise a next page that the route would reject, even when the
+    // source still reports records after this one.
+    const nextOffset = offset.value + limit.value;
+    const sourceHasMore =
+      total !== null
         ? offset.value + records.length < total
-        : records.length === limit.value);
+        : records.length === limit.value;
+    const hasMore =
+      records.length > 0 && sourceHasMore && nextOffset <= MAX_OFFSET;
 
     return json(200, {
       data: {

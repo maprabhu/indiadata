@@ -155,7 +155,9 @@ These rules are mandatory for every dataset, API response, chart, page, and test
 ## 6. Security rules
 
 1. **Secrets stay server-side.** Use environment variables; never commit them.
-   `.env.example` contains names only, never values.
+   `.env.example` contains names only, never values. Scope production credentials to
+   Production; Preview deployments must fail closed instead of borrowing them. Local
+   development uses `.env.local`, which is never tracked.
 2. **Never log secrets or full upstream URLs containing keys.** Redact query
    parameters such as `api-key`.
 3. **Validate all input.** Treat query parameters, path segments, and body fields as
@@ -332,12 +334,14 @@ A task is complete only when all applicable items are true:
   configured as agent tooling; the remaining four skills are placeholders.
 - **Phase 1 (implemented, acceptance pending):** frontend foundation and UI —
   application shell, design system, route shells, demo-labelled search, and E2E tests.
-- **Phase 2 (implemented and verified for one resource):**
-  server-side OGD integration only — one catalogue-listed resource in the
-  `verified-api` state, a narrow `/api/ogd/[resourceId]` route, a catalogue
-  entry, and an OGD connection page that shows the returned date range and an
-  ordering caveat. No database, stored records,
-  other datasets, or production-grade rate limiting.
+- **Phase 2 (implemented and verified for one resource; hardening follow-ups
+  tracked):** server-side OGD integration only — one catalogue-listed resource in the
+  `verified-api` state, a narrow `/api/ogd/[resourceId]` route, a catalogue entry,
+  and an OGD connection page that shows the returned date range and an ordering
+  caveat. Hardening added Preview credential isolation, a pagination boundary that
+  never advertises a page beyond the accepted offset, and a prepared (not published)
+  Vercel WAF rate-limiting rule. No database, stored records, other datasets, or
+  published production rate limit.
 - **Phases 3–10:** defined in `docs/ROADMAP.md`; each begins only after explicit
   authorization and an approved plan. None has started.
 - Any request that would cross a stage gate must be confirmed by the project owner

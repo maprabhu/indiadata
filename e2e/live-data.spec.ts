@@ -225,4 +225,81 @@ test.describe("OGD connection page", () => {
     await expect(page.getByText("Test Commodity")).toBeVisible();
     expect(calls).toBe(2);
   });
+
+  test("disables Next at the maximum supported offset", async ({ page }) => {
+    function boundaryBody(offset: number, hasMore: boolean) {
+      const base = successBody().data;
+      return {
+        data: {
+          ...base,
+          records: Array.from({ length: 10 }, (_, index) => ({
+            state: "Test State",
+            district: "Test District",
+            commodity: `Commodity ${index + 1}`,
+            arrivalDate: "21/03/2006",
+            modalPrice: "150",
+          })),
+          pagination: {
+            limit: 10,
+            offset,
+            returned: 10,
+            total: 83_500_032,
+            hasMore,
+          },
+        },
+      };
+    }
+
+    const requestedOffsets: number[] = [];
+    await page.route("**/api/ogd/**", async (route) => {
+      const offset = Number(
+        new URL(route.request().url()).searchParams.get("offset") ?? "0",
+      );
+      requestedOffsets.push(offset);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          offset === 0
+            ? boundaryBody(4_990, true)
+            : boundaryBody(5_000, false),
+        ),
+      });
+    });
+
+    await page.goto("/datasets/mandi-prices");
+
+    await expect(
+      page.getByText(/Showing 4991–5000 of 83500032 records/),
+    ).toBeVisible();
+    const next = page.getByRole("button", { name: /Next/i });
+    await expect(next).toBeEnabled();
+
+    await next.click();
+
+    await expect(
+      page.getByText(/Showing 5001–5010 of 83500032 records/),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Next/i })).toBeDisabled();
+    expect(requestedOffsets).toEqual([0, 5_000]);
+  });
+
+  test("shows a clear message when the platform rate limit returns 429", async ({
+    page,
+  }) => {
+    await page.route("**/api/ogd/**", async (route) => {
+      await route.fulfill({
+        status: 429,
+        contentType: "text/plain",
+        body: "Too Many Requests",
+      });
+    });
+
+    await page.goto("/datasets/mandi-prices");
+
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText(/Too many requests were sent/i);
+    await expect(alert).toContainText(/No data has been substituted/i);
+  });
 });

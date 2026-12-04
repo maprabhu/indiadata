@@ -332,13 +332,23 @@ trace.
 
 ### 16.5 Known limitations
 
-- **No production-grade rate limiting.** No reliable shared limiter is available
-  without an external service, and an in-memory counter on serverless functions
-  would give a false sense of protection. The endpoint relies on the fixed
+- **No published production-grade rate limiting.** No reliable shared limiter is
+  available without an external service, and an in-memory counter on serverless
+  functions would give a false sense of protection. The endpoint relies on the fixed
   allow-list, bounded paging, timeouts, and size caps, but any anonymous client can
   still drive upstream calls and consume the shared OGD quota. Treat it as
   abuse-exposed until a shared limiter (platform WAF/edge control or external store)
   exists; do not give it broad public exposure before then.
+  - **Prepared Vercel WAF rule (not published):** a narrowly scoped rate-limit
+    rule for `/api/ogd/*` using IP-based counting with Fixed Window, 100 requests
+    per 60-second window, action `Log` for observation. See §17 for exact
+    dashboard steps. Hobby projects permit one WAF rate-limiting rule within the
+    3-rule custom firewall limit. The rule is documented here for owner review and
+    explicit approval before publishing.
+- **Pagination boundary enforced at `MAX_OFFSET = 5000`.** The route never
+  advertises `hasMore: true` when the next request would start beyond `MAX_OFFSET`.
+  The frontend Next button is disabled accordingly. Tests cover offsets 4990, 5000,
+  4995, and empty pages near the boundary.
 - **An authenticated upstream response was observed on 2026-12-04**, through the
   deployed route. It returned HTTP 200 with `records` and a numeric `total`,
   matched the published field list, returned `Arrival_Date` as `DD/MM/YYYY`, and
@@ -347,9 +357,69 @@ trace.
   guaranteed (the observed first page was from 2006), and missing-value sentinels
   beyond `null`/empty string have not been exhaustively observed.
 - **The route runs on the Edge runtime in `bom1`.** Requests from Vercel's default
-  `iad1` region were refused by the source (`ECONNREFUSED`). Next.js currently marks
-  the Edge runtime as deprecated, so this is a tracked deployment constraint.
+  `iad1` region were refused by the source (`ECONNREFUSED`); the Edge runtime
+  executed in `bom1` (Mumbai) and reached it. Next.js 16 marks the Edge runtime as
+  deprecated (`runtime = "edge"` is deprecated). A Node.js migration to the `bom1`
+  region was tested locally and returned `502 UPSTREAM_AUTH` from `iad1`,
+  confirming the source still refuses the default region. The Edge runtime remains
+  the working configuration; a follow-up will re-test when Next.js removes the
+  deprecation or when a Node.js function can be deployed to `bom1` with the
+  production key.
+- **Production key isolation.** `DATA_GOV_IN_API_KEY` is read by
+  `src/lib/ogd/env.ts` only in Vercel Production. Preview deployments return
+  `LIVE_DATA_UNAVAILABLE` (503) unless explicitly opted in with
+  `OGD_ALLOW_PREVIEW_KEY=true` (not recommended; a dedicated test key should be
+  used). Local development uses `.env.local`. The key is never printed, logged,
+  returned, or bundled.
 - **One resource only.** This is not a general OGD proxy and does not expose the
   wider catalogue.
 - **No persistence.** There is no database, cache, or historical archive; each
   request fetches current source data.
+
+## 17. Prepared Vercel WAF rate-limiting rule (owner action required)
+
+The following rule is documented for review and explicit approval before publishing.
+It is **not** active on the live site.
+
+| Aspect | Value |
+| --- | --- |
+| Scope | Project `indiadata` (Production) |
+| Target | Request Path **Starts with** `/api/ogd/` |
+| Action | **Rate Limit** → **Log** (observation only; change to `Too Many Requests (429)` after verification) |
+| Algorithm | Fixed Window |
+| Time window | 60 seconds |
+| Request limit | 100 |
+| Counting key | IP |
+| Plan check | Hobby: 1 rate-limit rule within 3 custom rules. Pro: up to 40 custom rules. |
+
+**Dashboard steps to review and publish:**
+
+1. Open the Vercel dashboard → select the `indiadata` project.
+2. In the sidebar, open **Firewall**.
+3. Select **Configure** (top right) → **+ New Rule**.
+4. Name: `Rate limit OGD API`.
+5. **If** condition: **Request Path** → **Starts with** → `/api/ogd/`.
+6. **Then** action: **Rate Limit**.
+   - If prompted, review the **Rate Limiting Pricing** dialog → **Continue**.
+   - Algorithm: **Fixed Window**.
+   - Time Window: **60s**.
+   - Request Limit: **100**.
+   - Counting key: **IP**.
+   - Follow-up action: **Log** (change to `Too Many Requests (429)` after observation period).
+7. **Save Rule**.
+8. Select **Review Changes** → review the summary → **Publish**.
+9. Observe the Firewall overview for matching traffic before switching the action to `429`.
+
+**Expected behavior when limit is exceeded (action = `Too Many Requests (429)`):**
+
+- The client receives HTTP 429 with a standard WAF response.
+- The frontend (`src/components/data/live-mandi-explorer.tsx`) surfaces the message: *"Too many requests were sent in a short time. Please wait a moment and try again. No data has been substituted."*
+- The upstream OGD quota is not consumed for blocked requests.
+
+**Plan notes:**
+- WAF Rate Limiting is available on all plans (Hobby/Pro/Enterprise).
+- Hobby projects can have one WAF Rate Limiting rule within their total of 3 custom firewall rules.
+- Rate limit counters are tracked per-region; a client hitting the limit in one region may still have quota in another.
+- The rule counts toward the project's custom rule limit (3 on Hobby, 40 on Pro).
+
+Do not publish this rule without explicit owner approval.

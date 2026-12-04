@@ -73,13 +73,30 @@ would give a false sense of protection. The endpoint is therefore documented as
 abuse-exposed until a shared limiter (a platform WAF/edge control or an external
 store) is in place; it should not be given broad public exposure before then.
 
+A Vercel WAF rate-limiting rule is prepared for `/api/ogd/*` using IP-based Fixed
+Window (100 requests / 60s, action `Log` for observation). It is documented in
+`docs/API-CONTRACTS.md` §17 for owner review and explicit approval; it is not
+published.
+
+Production key isolation is enforced by the key reader
+(`src/lib/ogd/env.ts`): when `VERCEL_ENV=preview` and `OGD_ALLOW_PREVIEW_KEY` is
+not `true`, the key is treated as absent and the route returns
+`LIVE_DATA_UNAVAILABLE` (503). Local development uses `.env.local`; the production
+key is scoped to Vercel Production only.
+
+Pagination boundary: `MAX_OFFSET = 5000` is enforced. The route never advertises
+`hasMore: true` when the next request would start beyond `MAX_OFFSET`. The
+frontend Next button is disabled accordingly. Tests cover offsets 4990, 5000,
+4995, and empty pages near the boundary.
+
 ## Consequences
 
 - Adding a dataset means adding a verified catalogue entry, not a new endpoint.
 - The allow-list is the security boundary and must be reviewed like code.
 - Only one resource is exposed today; the route is not a general OGD proxy.
 - A real rate limiter still needs an external service or platform control, and the
-  endpoint is abuse-exposed until one exists.
+  endpoint is abuse-exposed until one exists. A prepared WAF rule is documented
+  for owner review.
 - Authenticated upstream verification was observed on the deployed route on
   2026-12-04 and recorded in `docs/DATA-DISCOVERY.md` §16.1; the entry is
   `verified-api`.
@@ -89,12 +106,17 @@ store) is in place; it should not be given broad public exposure before then.
 - Missing-value sentinels beyond `null`/empty string remain unverified; values are
   preserved as published and the limitation is shown in the UI.
 - The Edge runtime is required by the source's regional refusal today, but Next.js
-  marks it deprecated. A later move to a Node runtime in an accepted region must be
-  re-tested.
+  marks it deprecated. A Node.js function in `bom1` was tested locally and returned
+  `502 UPSTREAM_AUTH` from `iad1`, confirming the source still refuses the default
+  region. The Edge runtime remains the working configuration; a follow-up will
+  re-test when Next.js removes the deprecation or when a Node.js function can be
+  deployed to `bom1` with the production key.
 - `server-only` resolves through Next.js's bundled module alias, not a declared
   dependency. The boundary works today, but a framework upgrade must re-check it.
 - Tests exercise the pure handler with mocked upstream responses; they need no key
   and never contact OGD.
+- Production credentials are never shared with Preview deployments. The key reader
+  enforces this in code as defence in depth.
 
 ## Compliance notes
 

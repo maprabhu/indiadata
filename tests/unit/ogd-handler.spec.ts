@@ -5,7 +5,7 @@ import {
 } from "@/data/catalogue/ogd-resources";
 import { normalizeRecordValue } from "@/lib/ogd/client";
 import { readDataGovApiKey } from "@/lib/ogd/env";
-import { handleOgdRequest } from "@/lib/ogd/handler";
+import { handleOgdRequest, MAX_OFFSET } from "@/lib/ogd/handler";
 
 const API_KEY = "unit-test-key-not-a-real-secret";
 const RESOURCE_ID = mandiPriceDataset.resourceId;
@@ -48,6 +48,12 @@ function recordsPayload(records: Record<string, unknown>[], extra = {}) {
   };
 }
 
+function rows(count: number): Record<string, unknown>[] {
+  return Array.from({ length: count }, (_, index) => ({
+    State: `State ${index + 1}`,
+  }));
+}
+
 test("missing API key returns a safe 503 without calling upstream", async () => {
   let called = false;
   const fetchImpl = (async () => {
@@ -83,6 +89,41 @@ test("server key loading accepts only a non-empty DATA_GOV_IN_API_KEY", () => {
       NEXT_PUBLIC_DATA_GOV_IN_API_KEY: API_KEY,
     }),
   ).toBeUndefined();
+});
+
+test("Preview deployments ignore the key unless explicitly opted in", () => {
+  expect(
+    readDataGovApiKey({
+      VERCEL_ENV: "preview",
+      DATA_GOV_IN_API_KEY: API_KEY,
+    }),
+  ).toBeUndefined();
+  expect(
+    readDataGovApiKey({
+      VERCEL_ENV: "preview",
+      DATA_GOV_IN_API_KEY: API_KEY,
+      OGD_ALLOW_PREVIEW_KEY: "false",
+    }),
+  ).toBeUndefined();
+  expect(
+    readDataGovApiKey({
+      VERCEL_ENV: "preview",
+      DATA_GOV_IN_API_KEY: API_KEY,
+      OGD_ALLOW_PREVIEW_KEY: "true",
+    }),
+  ).toBe(API_KEY);
+  expect(
+    readDataGovApiKey({
+      VERCEL_ENV: "production",
+      DATA_GOV_IN_API_KEY: API_KEY,
+    }),
+  ).toBe(API_KEY);
+  expect(
+    readDataGovApiKey({
+      VERCEL_ENV: "development",
+      DATA_GOV_IN_API_KEY: API_KEY,
+    }),
+  ).toBe(API_KEY);
 });
 
 test("loads the key on the server, calls the allow-listed resource, and never returns the key", async () => {
@@ -492,6 +533,105 @@ test("pagination reports hasMore from the source total", async () => {
     returned: 2,
     total: 25,
     hasMore: true,
+  });
+});
+
+test("hasMore is true when the next page starts exactly at MAX_OFFSET", async () => {
+  const { fetchImpl } = capture(
+    json(recordsPayload(rows(10), { total: 100_000 })),
+  );
+
+  const offset = MAX_OFFSET - 10;
+  const response = await handleOgdRequest(
+    makeRequest(`?limit=10&offset=${offset}`),
+    {
+      resourceId: RESOURCE_ID,
+      apiKey: API_KEY,
+      fetchImpl,
+    },
+  );
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.data.pagination).toEqual({
+    limit: 10,
+    offset,
+    returned: 10,
+    total: 100_000,
+    hasMore: true,
+  });
+});
+
+test("hasMore is false when the next page would exceed MAX_OFFSET", async () => {
+  const { fetchImpl } = capture(
+    json(recordsPayload(rows(10), { total: 100_000 })),
+  );
+
+  const response = await handleOgdRequest(
+    makeRequest(`?limit=10&offset=${MAX_OFFSET}`),
+    {
+      resourceId: RESOURCE_ID,
+      apiKey: API_KEY,
+      fetchImpl,
+    },
+  );
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.data.pagination).toEqual({
+    limit: 10,
+    offset: MAX_OFFSET,
+    returned: 10,
+    total: 100_000,
+    hasMore: false,
+  });
+});
+
+test("hasMore is false when a short step from MAX_OFFSET would overshoot", async () => {
+  const { fetchImpl } = capture(
+    json(recordsPayload(rows(10), { total: 100_000 })),
+  );
+
+  const offset = MAX_OFFSET - 5;
+  const response = await handleOgdRequest(
+    makeRequest(`?limit=10&offset=${offset}`),
+    {
+      resourceId: RESOURCE_ID,
+      apiKey: API_KEY,
+      fetchImpl,
+    },
+  );
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.data.pagination.offset).toBe(offset);
+  expect(body.data.pagination.returned).toBe(10);
+  expect(body.data.pagination.hasMore).toBe(false);
+});
+
+test("an empty page near MAX_OFFSET has no next page", async () => {
+  const { fetchImpl } = capture(
+    json(recordsPayload([], { total: 100_000 })),
+  );
+
+  const offset = MAX_OFFSET - 10;
+  const response = await handleOgdRequest(
+    makeRequest(`?limit=10&offset=${offset}`),
+    {
+      resourceId: RESOURCE_ID,
+      apiKey: API_KEY,
+      fetchImpl,
+    },
+  );
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.data.pagination).toEqual({
+    limit: 10,
+    offset,
+    returned: 0,
+    total: 100_000,
+    hasMore: false,
   });
 });
 
