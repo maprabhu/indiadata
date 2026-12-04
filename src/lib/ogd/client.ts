@@ -20,16 +20,24 @@ export type OgdClientErrorCode =
 export class OgdClientError extends Error {
   readonly code: OgdClientErrorCode;
   readonly upstreamStatus: number | null;
+  /**
+   * Sanitized network failure code for deployment diagnostics. It is never a
+   * URL, header, or key; it is only a short system error code such as
+   * `ECONNREFUSED` or `ENOTFOUND`.
+   */
+  readonly fetchError?: string;
 
   constructor(
     code: OgdClientErrorCode,
     message: string,
     upstreamStatus: number | null = null,
+    fetchError?: string,
   ) {
     super(message);
     this.name = "OgdClientError";
     this.code = code;
     this.upstreamStatus = upstreamStatus;
+    this.fetchError = fetchError;
   }
 }
 
@@ -204,9 +212,18 @@ export async function fetchOgdResource({
         "The source did not respond in time.",
       );
     }
+    const cause = (error as { cause?: { code?: unknown } }).cause;
+    const fetchError =
+      typeof cause?.code === "string"
+        ? cause.code
+        : error instanceof Error
+          ? error.name
+          : "UNKNOWN";
     throw new OgdClientError(
       "UPSTREAM_UNAVAILABLE",
       "The source could not be reached.",
+      null,
+      fetchError,
     );
   }
 

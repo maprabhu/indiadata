@@ -8,6 +8,9 @@ import { handleVerifiedOgdRequest } from "@/lib/server/ogd";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Keep the upstream request close to the source. The default Vercel region is
+// iad1 (US East); the OGD endpoint is in India.
+export const preferredRegion = "bom1";
 
 export async function GET(
   request: Request,

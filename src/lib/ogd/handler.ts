@@ -260,6 +260,7 @@ export async function handleOgdRequest(
           code: error.code,
           message: mapped.message,
           upstreamStatus: error.upstreamStatus,
+          fetchError: error.fetchError,
         },
       });
     }
