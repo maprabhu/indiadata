@@ -252,7 +252,16 @@ export async function handleOgdRequest(
       // Log only the stable error code. Never log the upstream URL or key.
       console.warn(`[ogd] upstream request failed: ${error.code}`);
       const mapped = CLIENT_ERROR_CODES[error.code];
-      return errorResponse(mapped.status, error.code, mapped.message);
+      // Temporary deployment diagnostic: the upstream status is not secret and
+      // distinguishes a rejected request from a network failure. Removed after
+      // the deployed connection is verified.
+      return json(mapped.status, {
+        error: {
+          code: error.code,
+          message: mapped.message,
+          upstreamStatus: error.upstreamStatus,
+        },
+      });
     }
     console.error("[ogd] unexpected handler failure");
     return errorResponse(
