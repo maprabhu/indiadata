@@ -139,11 +139,14 @@ export async function handleOgdRequest(
   const url = new URL(request.url);
   for (const key of url.searchParams.keys()) {
     if (!ALLOWED_PARAMS.has(key)) {
-      return errorResponse(
-        400,
-        "INVALID_QUERY",
-        "Only the limit and offset parameters are supported.",
-      );
+      return json(400, {
+        error: {
+          code: "INVALID_QUERY",
+          message: "Only the limit and offset parameters are supported.",
+          // Temporary deployment diagnostic.
+          queryKeys: [...url.searchParams.keys()],
+        },
+      });
     }
   }
   if (
