@@ -210,7 +210,7 @@ export async function fetchOgdResource({
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
-      redirect: "error",
+      redirect: "follow",
       signal: controller.signal,
     });
   } catch (error) {
