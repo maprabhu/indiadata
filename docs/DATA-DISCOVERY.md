@@ -294,31 +294,63 @@ The process is defined but not yet applied at scale. One resource is recorded in
 | Metadata checked at | 2026-12-04 |
 | `documented` | true — the public metadata marks the resource as API-available |
 | `reachable` | true — the endpoint answered a server-side request |
-| `shapeVerified` | false — only the published field list was recorded; no authenticated response was observed |
-| `authenticatedFetchObserved` | **false** — see below |
-| Verification status | `connected-unconfirmed`, with the caveat below |
+| `shapeVerified` | true — an authenticated response was observed and compared with the published field list on 2026-12-04 |
+| `authenticatedFetchObserved` | **true** — an authenticated HTTP 200 response was observed through the deployed server route on 2026-12-04 |
+| Verification status | `verified-api` |
 
-### 16.1 Evidence limits
+### 16.1 Observed authenticated response (2026-12-04)
 
-- The endpoint responded to an invalid test key with an authentication challenge.
-  That shows the endpoint exists and enforces auth; it does **not** prove the
-  resource returns data for the configured key.
-- An authenticated response was **not** observed locally. The OGD key is configured
-  only in Vercel and was deliberately not retrieved or reproduced.
-- The authenticated response shape must be confirmed after deployment. Until that
-  confirmation is recorded here, do not claim a successful live fetch.
+The request was made by the deployed server route, never from a browser. The key
+was supplied by the deployment environment and was not read, printed, or
+reproduced during verification.
+
+- HTTP 200 with `Content-Type: application/json`.
+- Top-level `records` array and numeric `total` (`83,500,032` at the time of the
+  check).
+- No `updated` field was present, so `sourceUpdatedAt` is `null`; the UI says the
+  API did not provide an update time.
+- Returned fields matched the published list exactly:
+  `State`, `District`, `Market`, `Commodity`, `Variety`, `Grade`, `Arrival_Date`,
+  `Min_Price`, `Max_Price`, `Modal_Price`, `Commodity_Code`.
+- Values were returned as strings; prices were not converted, and no unit was
+  returned.
+- `Arrival_Date` was formatted `DD/MM/YYYY` (for example `21/03/2006`), not ISO.
+- **Ordering is not guaranteed.** The first 100 records returned on 2026-12-04
+  were all from Maharashtra and all dated 2006. The source page's title says
+  "Current", but the returned page does not establish recency. The UI computes
+  and shows the date range of the rows on each page and warns that the page may
+  not contain the latest prices.
+- Missing values observed so far are `null` or empty strings; the UI renders them
+  as "Not available". Sentinel conventions have not been exhaustively observed.
+
+### 16.2 Deployment and network notes
+
+- Requests from Vercel's default `iad1` (US East) serverless region failed with
+  `ECONNREFUSED`. The route therefore runs on the Edge runtime, which executed in
+  `bom1` (Mumbai) and reached the source successfully.
+- An unauthenticated `http://` request to the source returned a `301` redirect to
+  `https://`. IndiaData uses `https://` and sets `redirect: "manual"`; redirects
+  are treated as upstream errors rather than followed, because the API key travels
+  in the query string and must not be forwarded to another host.
+
+### 16.3 Evidence limits
+
+- The authenticated response was observed through the deployed route, not by
+  calling the source directly with a retrieved key. The key was never retrieved.
 - The public metadata exposed a source-published key inside a file URL. That value
   was not used, copied, or reproduced.
 - The reviewed resource page states no unit for the price fields, so the catalogue
   records `units: null` and the UI says the source does not state one. No unit is
   inferred.
+- The source does not state an ordering, and the observed rows were old. IndiaData
+  does not sort the source or claim the rows are current.
+- Missing-value sentinels beyond `null`/empty string have not been exhaustively
+  observed.
 - IndiaData assigns its own catalogue identifier and does not accept a client-
   supplied upstream identifier as authority; the route validates against this
   catalogue.
 
-### 16.2 Checklist status
-
-Most checklist items are complete. The exceptions are explicit:
+### 16.4 Checklist status
 
 - [x] Candidate recorded with a stable catalogue identifier.
 - [x] Source page captured: title, publisher, description, canonical URL.
@@ -329,14 +361,17 @@ Most checklist items are complete. The exceptions are explicit:
 - [x] Source update date recorded, or marked unknown.
 - [x] Licence/terms recorded, or marked unknown with a limitation note.
 - [x] API availability assessed as a structured object.
-- [ ] Authenticated server-side verification observed with the key.
-- [ ] Observed authenticated response shape compared with published fields.
-- [ ] Units, date formats, geography representation, and missing-value sentinels confirmed as returned.
+- [x] Authenticated server-side verification observed with the key.
+- [x] Observed authenticated response shape compared with published fields.
+- [x] Date format and geography representation confirmed as returned.
+- [ ] Missing-value sentinels confirmed exhaustively (only `null`/empty observed).
 - [x] Limitations documented; unobserved conventions are labelled as such.
 - [x] No secrets, keys, or key-bearing URLs in notes or logs.
 - [x] Entry validated against the TypeScript catalogue type.
-- [ ] Independent review completed and the caveat closed after deployment.
+- [x] Independent review of the implementation completed; deployed
+  authenticated verification recorded above.
 
-The open items are why the catalogue entry is `connected-unconfirmed`, and why the
-UI labels the connection accordingly and shows an error, never substituted data, when
-a request fails.
+The remaining open item (sentinel conventions) is documented as a limitation and
+does not prevent `verified-api`, because the endpoint, authentication, and field
+shape were all observed. The UI still fails closed with an error, never
+substituted data, when a request fails.

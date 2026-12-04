@@ -2,10 +2,10 @@
 
 **Status:** Phase 1 (Frontend Foundation & UI) is implemented and verified but
 **acceptance is pending owner sign-off**. Phase 2 (OGD API Integration) has one
-catalogue-listed resource (`connected-unconfirmed`) and the secure server-side path
-implemented; its authenticated verification is pending deployment. The remaining phases
-are **planned** and have not started. The foundation setup stage is a prerequisite, not
-one of the ten development phases.
+catalogue-listed resource in `verified-api` and the secure server-side path
+implemented; an authenticated response was observed on the deployed route on
+2026-12-04. The remaining phases are **planned** and have not started. The foundation
+setup stage is a prerequisite, not one of the ten development phases.
 
 Each phase begins only after explicit authorization from the project owner and an
 approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
@@ -92,8 +92,9 @@ owner sign-off.
 
 ## 5. Phase 2 — OGD API Integration
 
-**Status:** Implemented for one catalogue-listed resource as `connected-unconfirmed`;
-authenticated verification is pending deployment.
+**Status:** Implemented and verified for one catalogue-listed resource as
+`verified-api`; an authenticated response was observed on the deployed route on
+2026-12-04.
 Authorized by the project owner with a scope of the secure path and one dataset.
 
 **Goal:** Provide a narrow, secure, server-side path to the OGD API without exposing

@@ -49,10 +49,10 @@ export default function SourcesPage() {
             prices. The browser calls IndiaData&rsquo;s own server-side route; the
             server adds the API key and calls OGD. The key is never sent to the
             browser, the route accepts only that allow-listed resource, and
-            fetched records are not stored. Authenticated access has not yet been
-            confirmed, so the page labels the connection as unconfirmed. The
-            search on this site still runs entirely in your browser over the
-            demonstration collection.
+            fetched records are not stored. An authenticated response was observed
+            on 4 December 2026; the page still states that the source does not
+            promise newest-first ordering. The search on this site runs entirely
+            in your browser over the demonstration collection.
           </p>
 
           <h2>What every record carries</h2>

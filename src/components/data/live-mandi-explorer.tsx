@@ -12,10 +12,60 @@ import {
 import type {
   OgdApiError,
   OgdApiSuccess,
+  OgdRecord,
   VerifiedOgdResource,
 } from "@/types/ogd";
 
 const PAGE_SIZE = 10;
+
+/**
+ * Parse an arrival date exactly as the source publishes it.
+ *
+ * The observed records use `DD/MM/YYYY`. Anything else is left unparsed rather
+ * than guessed, so the page never invents a date interpretation.
+ */
+function parseSourceDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+function formatSourceDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** The observed date range of the rows on the current page, if parseable. */
+function getPageDateSpan(
+  records: readonly OgdRecord[],
+): { first: string; last: string } | null {
+  const dates = records
+    .map((record) => parseSourceDate(record.arrivalDate))
+    .filter((date): date is Date => date !== null)
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  if (dates.length === 0) return null;
+  return {
+    first: formatSourceDate(dates[0]),
+    last: formatSourceDate(dates[dates.length - 1]),
+  };
+}
 
 type LoadState =
   | { kind: "loading" }
@@ -175,6 +225,7 @@ export function LiveMandiExplorer({
 
   const { data } = state;
   const { pagination } = data;
+  const dateSpan = getPageDateSpan(data.records);
   const start = pagination.returned > 0 ? pagination.offset + 1 : 0;
   const end = pagination.offset + pagination.returned;
 
@@ -207,6 +258,23 @@ export function LiveMandiExplorer({
           </div>
         ) : (
           <>
+            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              <span className="font-semibold">Check the dates.</span> Rows are
+              shown in the order the source returns them. The source does not
+              promise newest-first ordering, so this page may not contain the
+              latest prices.
+              {dateSpan ? (
+                <>
+                  {" "}
+                  {dateSpan.first === dateSpan.last
+                    ? `Every row on this page is dated ${dateSpan.first}.`
+                    : `Rows on this page span ${dateSpan.first} to ${dateSpan.last}.`}
+                </>
+              ) : null}{" "}
+              Dates are shown exactly as published (for example{" "}
+              <span className="whitespace-nowrap">21/03/2006</span>).
+            </p>
+
             <div className="mt-5 overflow-x-auto rounded-lg border border-border">
               <table className="min-w-full border-collapse text-left text-sm">
                 <caption className="sr-only">
@@ -329,12 +397,12 @@ function LiveHeader({
         >
           <Icon name="database" className="h-3.5 w-3.5" />
           {resource.apiAvailability.authenticatedFetchObserved
-            ? "Live OGD API"
+            ? "OGD API — authenticated"
             : "OGD API — unconfirmed"}
         </Badge>
         <span className="text-xs font-medium text-muted-500">
           {resource.apiAvailability.authenticatedFetchObserved
-            ? "Verified resource"
+            ? "Verified connection"
             : "Catalogue-listed resource"}{" "}
           · {resource.catalogueId}
         </span>

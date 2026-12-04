@@ -44,10 +44,12 @@ export default function DisclaimerPage() {
           <p>
             The daily mandi price page is different: it requests one
             catalogue-listed resource from the OGD Platform India through
-            IndiaData&rsquo;s server. It is labelled as an OGD connection with
-            authenticated access not yet confirmed, carries its source and
-            retrieval time, and is not a demonstration record. IndiaData does not
-            warrant that the source is accurate, complete, or current.
+            IndiaData&rsquo;s server. An authenticated response was observed on
+            4 December 2026, and the page carries its source, retrieval time, and
+            the date range of the returned rows. It is not a demonstration
+            record. The source does not promise newest-first ordering, and
+            IndiaData does not warrant that the source is accurate, complete, or
+            current.
           </p>
 
           <h2>No advice</h2>

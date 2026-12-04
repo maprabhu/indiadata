@@ -2,10 +2,9 @@
 
 **Status:** Phase 1 — frontend foundation and website UI — implemented, acceptance
 pending owner sign-off. Phase 2 — one server-side OGD connection — is implemented for a
-single `connected-unconfirmed` resource; its authenticated response has not been
-observed and must be confirmed after deployment. There is no database, no stored
-record archive, and no other verified dataset. Everything described as a future feature
-is planned, not built.
+single `verified-api` resource; an authenticated response was observed on the deployed
+route on 2026-12-04. There is no database, no stored record archive, and no other
+verified dataset. Everything described as a future feature is planned, not built.
 
 **Canonical rules:** [`AGENTS.md`](../AGENTS.md) takes precedence over this document.
 If the two disagree, `AGENTS.md` wins.
@@ -179,8 +178,8 @@ IndiaData is explicitly **not**:
 | Foundation setup (rules, docs, configuration) | Complete (pending owner review) |
 | Application code | Implemented — Phase 1 frontend + one Phase 2 route |
 | UI implementation | Implemented — homepage, shell, components, route shells, OGD connection page (acceptance pending) |
-| OGD API integration | One catalogue-listed resource implemented as `connected-unconfirmed`; authenticated success pending deployment |
-| Dataset catalogue | One `connected-unconfirmed` entry; broader catalogue not started |
+| OGD API integration | One catalogue-listed resource implemented as `verified-api`; authenticated HTTP 200 observed on the deployed route |
+| Dataset catalogue | One `verified-api` entry; broader catalogue not started |
 | Unit / integration testing | API contract tests implemented; wider integration suite not started |
 | End-to-end testing | Implemented — Playwright suite (Phase 1 + OGD connection states) |
 | Deployment | Not started |
@@ -189,16 +188,17 @@ Phase 1 delivered the frontend foundation: the Next.js App Router application,
 design tokens, layout shell, reusable components, homepage sections, route shells,
 client-side demonstration search, and Playwright end-to-end tests. Phase 2 adds one
 narrow server-side endpoint (`/api/ogd/[resourceId]`), a catalogue entry for daily mandi
-prices labelled `connected-unconfirmed`, and an OGD connection page. There is still
-**no** database, no
+prices in the `verified-api` state, and an OGD connection page that shows the returned
+date range and an ordering caveat. There is still **no** database, no
 stored dataset records, and no state or category dashboard. Two reviewed skills
 (`frontend-design`, `playwright-testing`) are installed and adapted; the other four
 skill directories are placeholders. Playwright MCP is configured as agent tooling.
 
 Phase 1 is **implemented and verified** but **not yet formally accepted**; owner
-sign-off is pending. Phase 2 is implemented and tested with mocked upstream data;
-an authenticated response has not been observed locally because the key is
-configured only in Vercel, so authenticated success must be confirmed after deployment.
+sign-off is pending. Phase 2 is implemented and tested with mocked upstream data, and
+an authenticated HTTP 200 response was observed on the deployed route on 2026-12-04;
+the catalogue entry is `verified-api`. Ordering and missing-value sentinel limitations
+remain documented in the UI.
 
 ## 12. Related documents
 

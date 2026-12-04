@@ -293,15 +293,19 @@ test("an upstream 404 is mapped to a safe 502", async () => {
   expect((await response.json()).error.code).toBe("UPSTREAM_NOT_FOUND");
 });
 
-test("a refused redirect is mapped to a safe 502", async () => {
+test("a redirect is not followed and is mapped to a safe 502", async () => {
+  let calls = 0;
   let init: RequestInit | undefined;
   const fetchImpl = (async (
     _input: RequestInfo | URL,
     options?: RequestInit,
   ) => {
+    calls += 1;
     init = options;
-    // `redirect: "error"` surfaces as a network-level rejection.
-    throw new TypeError("fetch failed");
+    return new Response(null, {
+      status: 301,
+      headers: { location: "https://elsewhere.invalid/resource" },
+    });
   }) as typeof fetch;
 
   const response = await handleOgdRequest(makeRequest(), {
@@ -309,10 +313,36 @@ test("a refused redirect is mapped to a safe 502", async () => {
     apiKey: API_KEY,
     fetchImpl,
   });
+  const body = await response.json();
 
-  expect(init?.redirect).toBe("error");
+  expect(init?.redirect).toBe("manual");
+  // The key must never be re-sent to a redirect target.
+  expect(calls).toBe(1);
   expect(response.status).toBe(502);
-  expect((await response.json()).error.code).toBe("UPSTREAM_UNAVAILABLE");
+  expect(body.error.code).toBe("UPSTREAM_UNAVAILABLE");
+  expect(JSON.stringify(body)).not.toContain("elsewhere.invalid");
+});
+
+test("an abort while reading the body is mapped to 504", async () => {
+  const stream = new ReadableStream<Uint8Array>({
+    pull() {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    },
+  });
+  const fetchImpl = (async () =>
+    new Response(stream, {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+
+  const response = await handleOgdRequest(makeRequest(), {
+    resourceId: RESOURCE_ID,
+    apiKey: API_KEY,
+    fetchImpl,
+  });
+
+  expect(response.status).toBe(504);
+  expect((await response.json()).error.code).toBe("UPSTREAM_TIMEOUT");
 });
 
 test("invalid JSON and malformed record lists are rejected", async () => {
@@ -398,12 +428,13 @@ test("verified-api status requires an observed authenticated response", () => {
   }
 });
 
-test("the sole catalogue entry stays unconfirmed until authentication is observed", () => {
-  expect(mandiPriceDataset.verificationStatus).toBe("connected-unconfirmed");
+test("the sole catalogue entry is verified only with observed evidence", () => {
+  expect(mandiPriceDataset.verificationStatus).toBe("verified-api");
   expect(mandiPriceDataset.apiAvailability.authenticatedFetchObserved).toBe(
-    false,
+    true,
   );
-  expect(mandiPriceDataset.apiAvailability.shapeVerified).toBe(false);
+  expect(mandiPriceDataset.apiAvailability.shapeVerified).toBe(true);
+  expect(mandiPriceDataset.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
 test("upstream cannot return more records than requested", async () => {

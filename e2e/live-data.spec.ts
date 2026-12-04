@@ -21,15 +21,15 @@ const resource = {
   licence: null,
   sourceUpdatedAt: null,
   verifiedAt: "2026-12-04",
-  verificationStatus: "connected-unconfirmed",
+  verificationStatus: "verified-api",
   apiAvailability: {
     documented: true,
     reachable: true,
-    shapeVerified: false,
+    shapeVerified: true,
     authModel: "api-key",
     lastCheckedAt: "2026-12-04",
-    authenticatedFetchObserved: false,
-    notes: "Test fixture for the unconfirmed connection label.",
+    authenticatedFetchObserved: true,
+    notes: "Test fixture for the authenticated connection label.",
   },
   limitations: ["Test limitation: values are shown as published."],
   transformations: ["Test transformation: field names are mapped."],
@@ -52,6 +52,13 @@ const fields = [
     unit: null,
   },
   {
+    key: "arrivalDate",
+    sourceName: "Arrival_Date",
+    label: "Arrival date",
+    type: "date",
+    unit: null,
+  },
+  {
     key: "modalPrice",
     sourceName: "Modal_Price",
     label: "Modal price",
@@ -70,12 +77,14 @@ function successBody() {
           state: "Test State",
           district: "Test District",
           commodity: "Test Commodity",
+          arrivalDate: "21/03/2006",
           modalPrice: "150",
         },
         {
           state: "Test State",
           district: "Test District",
           commodity: "Another Commodity",
+          arrivalDate: "25/03/2006",
           modalPrice: null,
         },
       ],
@@ -116,15 +125,23 @@ test.describe("OGD connection page", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /Daily mandi prices/i }),
     ).toBeVisible();
-    await expect(page.getByText("OGD API — unconfirmed").first()).toBeVisible();
-    await expect(page.getByText("Catalogue-listed resource").first()).toBeVisible();
+    await expect(
+      page.getByText("OGD API — authenticated").first(),
+    ).toBeVisible();
+    await expect(page.getByText("Verified connection").first()).toBeVisible();
     await expect(page.getByText("Test State").first()).toBeVisible();
     await expect(page.getByText("Test Commodity")).toBeVisible();
     await expect(page.getByText("Not available").first()).toBeVisible();
     await expect(page.getByText(/Showing 1–2 of 2 records/)).toBeVisible();
     await expect(
-      page.getByText(/Authenticated access to this source has not yet been confirmed/i),
+      page.getByText(/does not promise newest-first ordering/i).first(),
     ).toBeVisible();
+    await expect(
+      page.getByText(/Rows on this page span 21 Mar 2006 to 25 Mar 2006/i),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/has not yet been confirmed/i),
+    ).toHaveCount(0);
     await expect(page.getByText(/IndiaData does not store/)).toBeVisible();
     await expect(
       page.getByText(/Not stated on the source page/).first(),

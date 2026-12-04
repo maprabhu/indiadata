@@ -64,9 +64,10 @@ export default function AboutPage() {
             Phase 1 established the frontend foundation: the visual identity,
             navigation, reusable components, route structure, and testing setup.
             Phase 2 adds one catalogue-listed OGD resource, daily mandi prices,
-            requested on demand through IndiaData&rsquo;s server; authenticated
-            access is not yet confirmed. The catalogue you can search remains a
-            clearly labelled demonstration collection.
+            requested on demand through IndiaData&rsquo;s server; an authenticated
+            response was observed on 4 December 2026. The page states that the
+            source does not promise newest-first ordering. The catalogue you can
+            search remains a clearly labelled demonstration collection.
           </p>
           <p>
             Demonstration records are not verified statistics. The OGD-connected

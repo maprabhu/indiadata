@@ -139,14 +139,11 @@ export async function handleOgdRequest(
   const url = new URL(request.url);
   for (const key of url.searchParams.keys()) {
     if (!ALLOWED_PARAMS.has(key)) {
-      return json(400, {
-        error: {
-          code: "INVALID_QUERY",
-          message: "Only the limit and offset parameters are supported.",
-          // Temporary deployment diagnostic.
-          queryKeys: [...url.searchParams.keys()],
-        },
-      });
+      return errorResponse(
+        400,
+        "INVALID_QUERY",
+        "Only the limit and offset parameters are supported.",
+      );
     }
   }
   if (
@@ -255,17 +252,7 @@ export async function handleOgdRequest(
       // Log only the stable error code. Never log the upstream URL or key.
       console.warn(`[ogd] upstream request failed: ${error.code}`);
       const mapped = CLIENT_ERROR_CODES[error.code];
-      // Temporary deployment diagnostic: the upstream status is not secret and
-      // distinguishes a rejected request from a network failure. Removed after
-      // the deployed connection is verified.
-      return json(mapped.status, {
-        error: {
-          code: error.code,
-          message: mapped.message,
-          upstreamStatus: error.upstreamStatus,
-          fetchError: error.fetchError,
-        },
-      });
+      return errorResponse(mapped.status, error.code, mapped.message);
     }
     console.error("[ogd] unexpected handler failure");
     return errorResponse(

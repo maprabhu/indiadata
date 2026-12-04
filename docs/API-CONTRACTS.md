@@ -268,13 +268,17 @@ supplies a resource identifier, never an upstream URL, path, host, or query.
 - Base URL is fixed (`https://api.data.gov.in`); it is not configurable from the
   environment in production and is injectable only in tests.
 - The server adds `api-key`, `format=json`, `limit`, and `offset`.
-- Timeout: 8 seconds via `AbortSignal.timeout`.
-- Redirects are refused; response bodies are capped at 2,000,000 characters.
-  The cap is enforced while the body is streamed, so a missing or dishonest
-  `Content-Length` cannot force an unbounded buffer.
+- Timeout: 8 seconds via an explicit `AbortController`; the timeout covers the
+  whole exchange, including reading the body.
+- Redirects are not followed (`redirect: "manual"`); a redirect response is treated
+  as an upstream error so the key is never forwarded to another host. Response
+  bodies are capped at 2,000,000 characters. The cap is enforced while the body is
+  streamed, so a missing or dishonest `Content-Length` cannot force an unbounded
+  buffer.
 - The response must be JSON with a `records` (or `data`) array; malformed shapes
-  fail instead of producing partial data. The accepted shape is provisional until
-  the first authenticated response is observed.
+  fail instead of producing partial data. The authenticated shape was observed on
+  2026-12-04 and matched the published field list; `total` is numeric and no
+  update-time field was present.
 - The key is read only by `src/lib/server/env.ts` (`import "server-only"`) from
   `DATA_GOV_IN_API_KEY`. It is never logged, returned, or serialized.
 - Logging is limited to stable error codes. Upstream URLs, bodies, and headers are
@@ -335,13 +339,16 @@ trace.
   still drive upstream calls and consume the shared OGD quota. Treat it as
   abuse-exposed until a shared limiter (platform WAF/edge control or external store)
   exists; do not give it broad public exposure before then.
-- **Authenticated upstream success was not observed in local verification.** The
-  OGD key is configured only in Vercel. The endpoint exists and responded to an
-  invalid test key with an authentication challenge, and the published field list
-  is recorded in the catalogue. The entry is therefore `connected-unconfirmed`, and
-  the UI labels it that way. The authenticated response, total semantics, and
-  missing-value sentinels must be confirmed after deployment before the entry is
-  promoted to `verified-api`. Until then, do not claim a successful live fetch.
+- **An authenticated upstream response was observed on 2026-12-04**, through the
+  deployed route. It returned HTTP 200 with `records` and a numeric `total`,
+  matched the published field list, returned `Arrival_Date` as `DD/MM/YYYY`, and
+  carried no update-time field. The catalogue entry is `verified-api` and the UI
+  reflects that. Two source limitations remain visible in the UI: ordering is not
+  guaranteed (the observed first page was from 2006), and missing-value sentinels
+  beyond `null`/empty string have not been exhaustively observed.
+- **The route runs on the Edge runtime in `bom1`.** Requests from Vercel's default
+  `iad1` region were refused by the source (`ECONNREFUSED`). Next.js currently marks
+  the Edge runtime as deprecated, so this is a tracked deployment constraint.
 - **One resource only.** This is not a general OGD proxy and does not expose the
   wider catalogue.
 - **No persistence.** There is no database, cache, or historical archive; each

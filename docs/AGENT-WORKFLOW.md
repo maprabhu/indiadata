@@ -6,8 +6,8 @@
 > once a phase is explicitly authorized. `AGENTS.md` is canonical and may never be relaxed
 > here, especially its security (§6) and data-integrity (§4) rules.
 
-**Status:** Phase 1 implemented, acceptance pending; Phase 2 implemented for one
-`connected-unconfirmed` resource; later phases not started.
+**Status:** Phase 1 implemented, acceptance pending; Phase 2 implemented and verified
+for one `verified-api` resource; later phases not started.
 
 ---
 
@@ -186,7 +186,7 @@ From `AGENTS.md` §12; only the project owner may waive one.
 
 - **Stage 1 (complete, pending owner review):** foundation — docs, structure, configuration, two reviewed skills (`frontend-design`, `playwright-testing`), and Playwright MCP as agent tooling.
 - **Phase 1 (implemented, acceptance pending):** frontend foundation and UI only. No OGD API integration, real dataset, or database exists.
-- **Phases 2–10:** Phase 2 is implemented for one `connected-unconfirmed` resource;
+- **Phases 2–10:** Phase 2 is implemented and verified for one `verified-api` resource;
   Phases 3–10 are not started. Each requires explicit authorization and an approved
   plan.
 - **Phases 1–10:** per `docs/ROADMAP.md`; each starts only after explicit authorization and an approved plan.

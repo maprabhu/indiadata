@@ -6,8 +6,9 @@ Live task tracker. Update status only after the work is actually done and verifi
 **Last updated:** 2026-12-04
 **Current stage:** Foundation complete (pending owner review). Phase 1 —
 frontend foundation implemented and verified; acceptance pending owner sign-off.
-Phase 2 — one OGD endpoint and one `connected-unconfirmed` catalogue entry implemented;
-authenticated success pending deployment verification.
+Phase 2 — one OGD endpoint and one `verified-api` catalogue entry implemented;
+an authenticated response was observed through the deployed route. Later phases not
+started.
 
 ---
 
@@ -137,18 +138,19 @@ complete; formal owner acceptance has not been recorded, so Phase 1 is not marke
 
 ## Phase 2 — OGD API Integration
 
-Status: **Implemented (one catalogue-listed resource, `connected-unconfirmed`);
-authenticated success pending deployment check.** Authorized by the project owner.
-Scope was one resource and the secure server-side path, not the wider catalogue.
+Status: **Implemented and verified (one catalogue-listed resource, `verified-api`).**
+Authorized by the project owner. Scope was one resource and the secure server-side
+path, not the wider catalogue. An authenticated HTTP 200 response was observed
+through the deployed route on 2026-12-04.
 
 ### Implemented
 
 - [x] Define the implemented server API contract in `docs/API-CONTRACTS.md` §16.
 - [x] Read `DATA_GOV_IN_API_KEY` only in `src/lib/server/env.ts` behind `import "server-only"`.
-- [x] Build the server-side OGD client with an 8s timeout, no redirects, and a response-size cap.
+- [x] Build the server-side OGD client with an 8s timeout that covers the body read, a response-size cap, and no redirect following.
 - [x] Add allow-listed resource validation, `limit`/`offset` bounds, and unknown-parameter rejection.
 - [x] Normalize verified fields; keep missing values `null`, never `0`.
-- [x] Record the resource as `connected-unconfirmed` until an authenticated response is observed; label the UI accordingly.
+- [x] Record the resource as `verified-api` after an authenticated response was observed, with the observed shape and ordering caveat recorded.
 - [x] Return provenance (source, fields, units, limitations, retrieval time).
 - [x] Map upstream failures to safe error codes and messages.
 - [x] Add `/api/ogd/[resourceId]` (GET only, `no-store`) and keep the key server-side.
@@ -156,29 +158,41 @@ Scope was one resource and the secure server-side path, not the wider catalogue.
 - [x] Add unit/API contract tests with mocked upstream responses.
 - [x] Add browser tests for loading, success, empty, and error states.
 - [x] Scan tracked files, Git history, and client bundles for key material.
+- [x] Run the route on the Edge runtime in `bom1`, because Vercel's default `iad1`
+      region was refused by the source (`ECONNREFUSED`).
 
 ### Not done / follow-ups
 
-- [ ] Confirm an authenticated response after deployment. The local environment
-      has no key, so this was not observed.
+- [x] Confirm an authenticated response after deployment. Observed on 2026-12-04:
+      HTTP 200, `records` and `total` present, fields matching the published list,
+      no update-time field, `Arrival_Date` in `DD/MM/YYYY`.
 - [ ] Add production-grade rate limiting. No shared limiter exists; an in-memory
       fake was deliberately rejected. See `docs/API-CONTRACTS.md` §16.5. The
       endpoint is documented as abuse-exposed until a shared limiter exists.
 - [x] Independent security review of the Phase 2 changes completed. Findings
-      addressed: status/copy demoted to `connected-unconfirmed`, streamed response
-      cap added, extra error/redirect/oversize tests added, and docs/ADR reconciled.
-      Remaining items are the shared rate limiter and post-deployment authenticated
-      verification.
-- [ ] Record the authenticated response shape once observed.
+      addressed: status/copy demoted while unconfirmed, streamed response cap added,
+      extra error/redirect/oversize tests added, and docs/ADR reconciled. The
+      connection has since been promoted after the deployed observation.
+- [x] Record the authenticated response shape once observed (`docs/DATA-DISCOVERY.md` §16.1).
+- [ ] Exhaustively observe source missing-value sentinels; only `null`/empty strings
+      have been observed so far, and the limitation is shown in the UI.
+- [ ] Revisit the Edge runtime if Next.js removes it (currently deprecated) or move
+      the route to a region the source accepts on the Node runtime.
+- [ ] Rotate the exposed Phase 1 key (owner action, tracked above).
 
 ### Verified (commands actually run, results observed)
 
 - [x] `npm run typecheck` — exit 0.
 - [x] `npm run lint` — exit 0.
 - [x] `npm run build` — exit 0; `/api/ogd/[resourceId]` listed as a dynamic route.
-- [x] `npm run test:unit` — 21 passed, exit 0.
+- [x] `npm run test:unit` — 22 passed, exit 0.
 - [x] `npm run test:e2e` — 96 passed, 0 failed, exit 0 (48 tests × 2 projects).
-- [x] `npm run check:secrets` — passed with the current tracked and untracked file set.
+- [x] `npm run check:secrets` — passed with 187 tracked files scanned.
+- [x] Deployed route, authenticated: `GET /api/ogd/35985678-...?limit=3&offset=0`
+      returned HTTP 200 on 2026-12-04 with `records`, normalized fields,
+      `pagination.total = 83,500,032`, `sourceUpdatedAt = null`, and
+      `Cache-Control: no-store`. The response contained no `api-key` value or
+      key-bearing URL.
 - [x] Production-server smoke check on the real route (no key configured): 503
       `LIVE_DATA_UNAVAILABLE`, 400 for invalid pagination/resource/query, 404 for an
       unknown resource, and `Cache-Control: no-store` observed. No upstream call was

@@ -1,6 +1,6 @@
 # 0002 — Phase 2 server-side OGD integration
 
-- **Status:** accepted (implementation); abuse-risk follow-up tracked
+- **Status:** accepted (implementation and deployed verification); abuse-risk follow-up tracked
 - **Date:** 2026-12-04
 - **Deciders:** Orchestrator, project owner
 - **Supersedes:** none
@@ -48,18 +48,25 @@ key for tests) and a `server-only` wrapper that reads `DATA_GOV_IN_API_KEY`. Onl
 wrapper touches `process.env`.
 
 Responses are `Cache-Control: no-store`; there is no cache, database, or record
-archive. Upstream calls use an 8-second timeout, refuse redirects, and enforce the
-response cap while streaming the body, so an absent or dishonest `Content-Length`
-cannot force an unbounded buffer. Missing values normalize to `null`; zero is
-preserved.
+archive. Upstream calls use an 8-second timeout, do not follow redirects, and enforce
+the response cap while streaming the body, so an absent or dishonest `Content-Length`
+cannot force an unbounded buffer. The timeout covers the whole exchange, including the
+body read. Redirects are rejected rather than followed because the key travels in the
+query string and must not be forwarded to another host. Missing values normalize to
+`null`; zero is preserved.
+
+The route runs on the Edge runtime. Vercel's default `iad1` region was refused by the
+source (`ECONNREFUSED`); the Edge runtime executed in `bom1` (Mumbai) and reached it.
+Next.js currently marks the Edge runtime as deprecated, so this is a tracked
+deployment constraint rather than a permanent preference.
 
 The first catalogue entry is the OGD daily mandi price resource
 `35985678-0d79-46b4-9ed6-6f13308a1d24`. Its published field list is recorded, and the
-UI states that the source does not state a unit. The authenticated response was not
-observed locally because the key exists only in Vercel. The entry is therefore
-`connected-unconfirmed`: the UI labels it that way, and a successful live fetch is not
-claimed until the authenticated response is observed, recorded, and promoted to
-`verified-api` after deployment.
+UI states that the source does not state a unit. An authenticated HTTP 200 response
+was observed on the deployed route on 2026-12-04; the response shape, numeric `total`,
+absent update-time field, `DD/MM/YYYY` arrival dates, and lack of guaranteed ordering
+were recorded in `docs/DATA-DISCOVERY.md` §16.1. The entry is therefore `verified-api`,
+with the ordering and sentinel limitations shown in the UI.
 
 No in-memory rate limiter was added. Serverless instances do not share memory, so it
 would give a false sense of protection. The endpoint is therefore documented as
@@ -73,12 +80,17 @@ store) is in place; it should not be given broad public exposure before then.
 - Only one resource is exposed today; the route is not a general OGD proxy.
 - A real rate limiter still needs an external service or platform control, and the
   endpoint is abuse-exposed until one exists.
-- Authenticated upstream verification is a deployment-time task and an open item in
-  `docs/DATA-DISCOVERY.md` §16. Until it is observed, the entry stays
-  `connected-unconfirmed` and the UI says so.
-- Upstream response shape, total semantics, and missing-value sentinels remain
-  unverified until the first authenticated call; the adapter fails closed if they
-  differ.
+- Authenticated upstream verification was observed on the deployed route on
+  2026-12-04 and recorded in `docs/DATA-DISCOVERY.md` §16.1; the entry is
+  `verified-api`.
+- The source does not guarantee ordering, and the observed first page was from 2006.
+  The UI computes and shows the date range of the returned rows and warns that the
+  page may not contain the latest prices. IndiaData does not sort the source.
+- Missing-value sentinels beyond `null`/empty string remain unverified; values are
+  preserved as published and the limitation is shown in the UI.
+- The Edge runtime is required by the source's regional refusal today, but Next.js
+  marks it deprecated. A later move to a Node runtime in an accepted region must be
+  re-tested.
 - `server-only` resolves through Next.js's bundled module alias, not a declared
   dependency. The boundary works today, but a framework upgrade must re-check it.
 - Tests exercise the pure handler with mocked upstream responses; they need no key

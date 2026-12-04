@@ -59,14 +59,15 @@ upstream `api-key` parameter and never in the response; authentication failure m
 to `502`; invalid and unknown resource IDs are rejected before upstream; invalid
 pagination and unknown parameters are rejected; timeout maps to `504`; upstream
 `5xx` maps to `502`; upstream `429` maps to `503`; upstream `404` maps to a safe
-`502`; a refused redirect maps to a safe `502`; invalid JSON and malformed record
+`502`; a redirect is not followed and maps to a safe `502`; an abort while reading
+the body maps to `504`; invalid JSON and malformed record
 lists are rejected; an oversized upstream response is rejected by the Content-Length
 pre-check and by the streaming cap when no length is supplied; an upstream cannot
 return more rows than requested; an empty result is a successful empty page rather
 than zero; pagination derives `hasMore` from the source total; a page `count` is not
 mistaken for a collection total; missing values stay `null` while `0` is preserved;
 and no catalogue entry may claim `verified-api` without an observed authenticated
-response; the current entry is explicitly pinned as `connected-unconfirmed`. All
+response; the current entry is pinned as `verified-api` with observed evidence. All
 upstream calls are injected fakes; no test contacts OGD or needs a real key.
 
 ## 4. Integration testing
@@ -98,7 +99,7 @@ against `http://127.0.0.1:3000` in two projects: Desktop Chrome and a mobile pro
 | `e2e/responsive.spec.ts` | Mobile drawer, no horizontal overflow at 375/768/1440, navigation and search present at each breakpoint, and a no-overflow sweep across all routes at 375px and 768px |
 | `e2e/a11y.spec.ts` | Single h1, heading levels never skip downward, focus indicators, label association, demo label, chart description, button names, skip link |
 | `e2e/chart.spec.ts` | ECharts canvas renders with non-zero size; the data-table fallback opens and exposes the caption, headers, and synthetic values |
-| `e2e/live-data.spec.ts` | OGD connection page renders records, attribution, units caveat, retrieval time, an unconfirmed-auth notice, and "Not available" for missing values; the browser never requests `api.data.gov.in` and the page contains no key name or key-bearing URL; distinct empty state; safe error state and retry. The IndiaData endpoint is mocked with `page.route`, so no test contacts OGD. |
+| `e2e/live-data.spec.ts` | OGD connection page renders records, attribution, units caveat, retrieval time, an authenticated-connection label, the date range of the returned rows, an ordering caveat, and "Not available" for missing values; the browser never requests `api.data.gov.in` and the page contains no key name or key-bearing URL; distinct empty state; safe error state and retry. The IndiaData endpoint is mocked with `page.route`, so no test contacts OGD. |
 
 **Planned scope for later phases:** chart interaction over live data; provenance
 across a broader catalogue; maps and comparisons.

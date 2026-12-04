@@ -20,24 +20,16 @@ export type OgdClientErrorCode =
 export class OgdClientError extends Error {
   readonly code: OgdClientErrorCode;
   readonly upstreamStatus: number | null;
-  /**
-   * Sanitized network failure code for deployment diagnostics. It is never a
-   * URL, header, or key; it is only a short system error code such as
-   * `ECONNREFUSED` or `ENOTFOUND`.
-   */
-  readonly fetchError?: string;
 
   constructor(
     code: OgdClientErrorCode,
     message: string,
     upstreamStatus: number | null = null,
-    fetchError?: string,
   ) {
     super(message);
     this.name = "OgdClientError";
     this.code = code;
     this.upstreamStatus = upstreamStatus;
-    this.fetchError = fetchError;
   }
 }
 
@@ -204,159 +196,159 @@ export async function fetchOgdResource({
     timeoutMs,
   );
 
-  let response: Response;
+  // The timeout covers the whole exchange, including reading the body. Without
+  // that, a source that sends headers and then stalls would hold the function
+  // open indefinitely.
   try {
-    response = await fetchImpl(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      redirect: "manual",
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) {
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        // Redirects are never followed. The key travels in the query string, and
+        // following a redirect would forward it to whatever host the source
+        // names. A redirect is treated as an upstream failure instead.
+        redirect: "manual",
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (isAbortError(error)) {
+        throw new OgdClientError(
+          "UPSTREAM_TIMEOUT",
+          "The source did not respond in time.",
+        );
+      }
       throw new OgdClientError(
-        "UPSTREAM_TIMEOUT",
-        "The source did not respond in time.",
+        "UPSTREAM_UNAVAILABLE",
+        "The source could not be reached.",
       );
     }
-    const cause = (error as { cause?: { code?: unknown; name?: unknown } })
-      .cause;
-    const fetchError =
-      typeof cause?.code === "string"
-        ? cause.code
-        : typeof cause?.name === "string"
-          ? cause.name
-          : error instanceof Error
-            ? error.name
-            : "UNKNOWN";
-    throw new OgdClientError(
-      "UPSTREAM_UNAVAILABLE",
-      "The source could not be reached.",
-      null,
-      fetchError,
-    );
+
+    if (response.status === 401 || response.status === 403) {
+      throw new OgdClientError(
+        "UPSTREAM_AUTH",
+        "The source rejected the server credentials.",
+        response.status,
+      );
+    }
+    if (response.status === 429) {
+      throw new OgdClientError(
+        "UPSTREAM_RATE_LIMITED",
+        "The source is rate-limiting requests.",
+        response.status,
+      );
+    }
+    if (response.status === 404) {
+      throw new OgdClientError(
+        "UPSTREAM_NOT_FOUND",
+        "The source did not recognise the resource.",
+        response.status,
+      );
+    }
+    if (!response.ok) {
+      throw new OgdClientError(
+        "UPSTREAM_UNAVAILABLE",
+        "The source returned an error.",
+        response.status,
+      );
+    }
+
+    const contentType =
+      response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (!contentType.includes("json")) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source returned an unexpected content type.",
+        response.status,
+      );
+    }
+
+    // Fail early when the source advertises an oversized body. The text length is
+    // checked again after reading because Content-Length may be absent or wrong.
+    const contentLength = Number(response.headers.get("content-length") ?? "");
+    if (Number.isFinite(contentLength) && contentLength > MAX_RESPONSE_CHARS) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source response was too large.",
+        response.status,
+      );
+    }
+
+    let text: string;
+    try {
+      text = await readBoundedText(response, response.status);
+    } catch (error) {
+      if (error instanceof OgdClientError) throw error;
+      if (isAbortError(error)) {
+        throw new OgdClientError(
+          "UPSTREAM_TIMEOUT",
+          "The source did not respond in time.",
+        );
+      }
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source response could not be read.",
+        response.status,
+      );
+    }
+
+    if (text.length > MAX_RESPONSE_CHARS) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source response was too large.",
+        response.status,
+      );
+    }
+
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source returned invalid JSON.",
+        response.status,
+      );
+    }
+
+    if (!isRecord(payload)) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source returned an unexpected response shape.",
+        response.status,
+      );
+    }
+
+    const rawRecords = Array.isArray(payload.records)
+      ? payload.records
+      : Array.isArray(payload.data)
+        ? payload.data
+        : null;
+
+    if (!rawRecords || !rawRecords.every(isRecord)) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source response did not contain a valid record list.",
+        response.status,
+      );
+    }
+
+    if (rawRecords.length > limit) {
+      throw new OgdClientError(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The source returned more records than requested.",
+        response.status,
+      );
+    }
+
+    return {
+      records: rawRecords,
+      total: readTotal(payload),
+      sourceUpdatedAt: readSourceUpdatedAt(payload),
+      retrievedAt: now().toISOString(),
+    };
   } finally {
     clearTimeout(timeout);
   }
-
-  if (response.status === 401 || response.status === 403) {
-    throw new OgdClientError(
-      "UPSTREAM_AUTH",
-      "The source rejected the server credentials.",
-      response.status,
-    );
-  }
-  if (response.status === 429) {
-    throw new OgdClientError(
-      "UPSTREAM_RATE_LIMITED",
-      "The source is rate-limiting requests.",
-      response.status,
-    );
-  }
-  if (response.status === 404) {
-    throw new OgdClientError(
-      "UPSTREAM_NOT_FOUND",
-      "The source did not recognise the resource.",
-      response.status,
-    );
-  }
-  if (!response.ok) {
-    throw new OgdClientError(
-      "UPSTREAM_UNAVAILABLE",
-      "The source returned an error.",
-      response.status,
-    );
-  }
-
-  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-  if (!contentType.includes("json")) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source returned an unexpected content type.",
-      response.status,
-    );
-  }
-
-  // Fail early when the source advertises an oversized body. The text length is
-  // checked again after reading because Content-Length may be absent or wrong.
-  const contentLength = Number(response.headers.get("content-length") ?? "");
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_RESPONSE_CHARS
-  ) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source response was too large.",
-      response.status,
-    );
-  }
-
-  let text: string;
-  try {
-    text = await readBoundedText(response, response.status);
-  } catch (error) {
-    if (error instanceof OgdClientError) throw error;
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source response could not be read.",
-      response.status,
-    );
-  }
-
-  if (text.length > MAX_RESPONSE_CHARS) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source response was too large.",
-      response.status,
-    );
-  }
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source returned invalid JSON.",
-      response.status,
-    );
-  }
-
-  if (!isRecord(payload)) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source returned an unexpected response shape.",
-      response.status,
-    );
-  }
-
-  const rawRecords = Array.isArray(payload.records)
-    ? payload.records
-    : Array.isArray(payload.data)
-      ? payload.data
-      : null;
-
-  if (!rawRecords || !rawRecords.every(isRecord)) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source response did not contain a valid record list.",
-      response.status,
-    );
-  }
-
-  if (rawRecords.length > limit) {
-    throw new OgdClientError(
-      "UPSTREAM_INVALID_RESPONSE",
-      "The source returned more records than requested.",
-      response.status,
-    );
-  }
-
-  return {
-    records: rawRecords,
-    total: readTotal(payload),
-    sourceUpdatedAt: readSourceUpdatedAt(payload),
-    retrievedAt: now().toISOString(),
-  };
 }

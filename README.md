@@ -7,13 +7,13 @@ makes Indian government datasets easier to discover, explore, compare, understan
 and visualize.
 
 > **Status: Phase 1 implemented (acceptance pending); Phase 2 — one OGD connection
-> implemented (authenticated success pending deployment).** The application shell,
+> implemented and verified.** The application shell,
 > design system, route shells, demo-labelled search, and Playwright tests are in place.
 > One catalogue-listed OGD resource (daily mandi prices) is requested on demand through
-> IndiaData's server and labelled as unconfirmed; the rest of the catalogue remains
-> clearly labelled demonstration content. There is no database. The authenticated
-> upstream response has not yet been observed locally and must be confirmed after
-> deployment.
+> IndiaData's server; an authenticated response was observed on the deployed route on
+> 2026-12-04, and the rest of the catalogue remains clearly labelled demonstration
+> content. There is no database. The page shows the returned date range and an ordering
+> caveat because the source does not promise newest-first results.
 
 ## Vision
 
@@ -31,8 +31,8 @@ Open Government Data Platform or any government body.
 | --- | --- |
 | Project foundation (structure, rules, agents, docs) | Complete (pending owner review) |
 | UI foundation and responsive layout | Implemented — Phase 1 (acceptance pending) |
-| OGD API integration | One catalogue-listed resource implemented — Phase 2; authenticated success pending deployment check |
-| Dataset catalogue | One `connected-unconfirmed` entry; broader catalogue not started |
+| OGD API integration | One catalogue-listed resource implemented as `verified-api` — Phase 2; authenticated HTTP 200 observed on the deployed route |
+| Dataset catalogue | One `verified-api` entry; broader catalogue not started |
 | Exploration pages and visualizations | Dataset table implemented; charts and comparisons not started |
 
 See [`docs/TASKS.md`](docs/TASKS.md) for the live task tracker and
@@ -85,7 +85,7 @@ indiadata/
 The roadmap is planned, not completed:
 
 1. Frontend Foundation & UI — **implemented, acceptance pending (Phase 1)**
-2. OGD API Integration — **one catalogue-listed resource implemented as `connected-unconfirmed` (Phase 2); authenticated success pending deployment check**
+2. OGD API Integration — **one catalogue-listed resource implemented and verified as `verified-api` (Phase 2)**
 3. Dataset Discovery
 4. Dataset Exploration
 5. Visualization Engine
@@ -169,9 +169,11 @@ substituted data.
   `/sources`, `/how-it-works`, `/disclaimer`, `/privacy`, and `/contact`.
 - `/datasets/mandi-prices`, which requests one catalogue-listed OGD resource through
   `/api/ogd/[resourceId]` and shows source, publisher, fields, units caveat,
-  retrieval time, limitations, and an unconfirmed-auth notice with the records.
+  retrieval time, limitations, the date range of the returned rows, and an ordering
+  caveat with the records.
 - Every demo record and chart is labelled "Demonstration data — not a real statistic";
-  the mandi page is labelled as an OGD connection with authentication unconfirmed.
+  the mandi page is labelled as an authenticated OGD connection with its source
+  limitations shown.
 
 ### What is deliberately absent
 

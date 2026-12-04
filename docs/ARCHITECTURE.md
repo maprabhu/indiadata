@@ -3,12 +3,13 @@
 > **Partially implemented.**
 > The Phase 1 frontend shell exists in `src/` (App Router pages, components, design
 > tokens, demo-labelled search). Phase 2 adds one implemented OGD endpoint and one
-> `connected-unconfirmed` catalogue entry. Caching, deployment hardening beyond Vercel
+> `verified-api` catalogue entry. Caching, deployment hardening beyond Vercel
 > defaults, and the wider proposed API surface are **not implemented**. Where this
 > document and `AGENTS.md` disagree, `AGENTS.md` wins.
 
-**Status:** Phase 1 frontend and one Phase 2 OGD resource implemented; authenticated
-success not yet observed. Wider API and data layers proposed.
+**Status:** Phase 1 frontend and one Phase 2 OGD resource implemented; an
+authenticated response was observed through the deployed route on 2026-12-04. Wider
+API and data layers proposed.
 **Data source:** Open Government Data (OGD) Platform India
 (<https://data.gov.in/>, API platform <https://api.data.gov.in/>). IndiaData is
 independent and is not affiliated with, endorsed by, or operated by the
@@ -65,8 +66,8 @@ review.
 | OGD client | `src/lib/ogd/client.ts` | Pure upstream call, timeout, size cap, response validation, and field normalization |
 | Request handler | `src/lib/ogd/handler.ts` | Pure validation, error mapping, pagination, and JSON envelope |
 | Server-only wrapper | `src/lib/server/ogd.ts`, `src/lib/server/env.ts` | Reads `DATA_GOV_IN_API_KEY` behind `import "server-only"` |
-| Route Handler | `src/app/api/ogd/[resourceId]/route.ts` | `GET` entry point using Next 16 async `params` |
-| OGD connection page | `src/app/datasets/mandi-prices/page.tsx`, `src/components/data/live-mandi-explorer.tsx` | Loading, success, empty, and error states with attribution; labels the connection unconfirmed until authenticated access is observed |
+| Route Handler | `src/app/api/ogd/[resourceId]/route.ts` | `GET` entry point using Next 16 async `params`; Edge runtime in `bom1` because the source refused Vercel's `iad1` |
+| OGD connection page | `src/app/datasets/mandi-prices/page.tsx`, `src/components/data/live-mandi-explorer.tsx` | Loading, success, empty, and error states with attribution, the date range of the returned rows, and an ordering caveat |
 
 The split keeps the core testable without a secret: the pure handler accepts an
 injected `fetch` and API key, while only the server-only wrapper reads the
@@ -159,7 +160,7 @@ rotation and environment separation remain operational tasks.
    ├─ only `limit` and `offset` accepted, bounded integers
    ├─ key must exist in the server environment, or fail 503
    ├─ build fixed upstream URL, attach key server-side
-   ├─ timeout, no redirects, response-size cap
+   ├─ timeout covering the body read; redirects not followed; size cap
    └─ validate JSON shape, normalize verified fields, keep missing as null
         ▼
 3. Response
@@ -214,8 +215,9 @@ environment (local, preview, production) and never shared across them.
 ## 10. Deployment on Vercel
 
 - Next.js App Router deploys with server rendering and Route Handlers as
-  server-side functions. The OGD route declares `runtime = "nodejs"` and
-  `dynamic = "force-dynamic"`.
+  server-side functions. The OGD route declares `runtime = "edge"` and
+  `dynamic = "force-dynamic"`. Vercel's default `iad1` region was refused by the
+  source (`ECONNREFUSED`); the Edge runtime executed in `bom1` and reached it.
 - No persistent filesystem is assumed; the app must not rely on local disk for
   state, which reinforces the no-permanent-storage rule.
 - `DATA_GOV_IN_API_KEY` is configured per environment in Vercel and is server-scoped;
@@ -223,13 +225,15 @@ environment (local, preview, production) and never shared across them.
 - Preview deployments are untrusted and must not receive production credentials
   or broader upstream access than needed.
 - Serverless limits (timeout, memory, cold start) constrain upstream call design;
-  the implemented client uses an 8-second timeout and no redirects.
+  the implemented client uses an 8-second timeout covering the body read, and it
+  does not follow redirects.
 - Responses set `Cache-Control: no-store`; there is no cache layer or archive.
 - Build-time catalogue reads are acceptable because the catalogue is versioned in
   the repository, not a database.
-- **Post-deployment check required:** confirm an authenticated OGD response on the
-  deployed environment before promoting the connection from `connected-unconfirmed`
-  to `verified-api`. Local verification could not use the Vercel secret.
+- **Deployed verification completed:** an authenticated OGD response was observed
+  on the deployed route on 2026-12-04 and recorded in `docs/DATA-DISCOVERY.md`
+  §16.1. The catalogue entry is `verified-api`. Sentinel conventions remain a
+  documented limitation.
 
 ## 11. Playwright MCP integration
 
@@ -284,6 +288,7 @@ is included and from which permissible source; rate-limit thresholds and storage
 preview-environment credential policy.
 
 **Status:** Phase 1 frontend implemented; one Phase 2 endpoint, catalogue entry, and
-OGD connection page implemented. The entry is `connected-unconfirmed`: authenticated
-upstream success has not been observed locally and must be confirmed after deployment.
-The wider API surface, caching, and production-grade rate limiting remain proposed.
+OGD connection page implemented. The entry is `verified-api`: an authenticated
+upstream response was observed on the deployed route on 2026-12-04, including the
+field shape and ordering caveat. The wider API surface, caching, and
+production-grade rate limiting remain proposed.

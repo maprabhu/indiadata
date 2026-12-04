@@ -67,8 +67,8 @@ export default function HowItWorksPage() {
               <li>A labelled demonstration catalogue and local search.</li>
               <li>
                 One catalogue-listed OGD resource requested on demand through a
-                server-side route, with source attribution, limitations, and an
-                unconfirmed-auth notice.
+                server-side route, with source attribution, limitations, the date
+                range of the returned rows, and an explicit ordering caveat.
               </li>
               <li>Automated browser tests, API tests, and accessibility basics.</li>
             </ul>

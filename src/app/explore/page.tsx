@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 export const metadata: Metadata = {
   title: "Explore datasets",
   description:
-    "Search the demonstration catalogue by dataset, state, or category. One separately labelled dataset is requested from the OGD Platform India through a server-side route; its authenticated response is not yet confirmed.",
+    "Search the demonstration catalogue by dataset, state, or category. One separately labelled dataset is requested from the OGD Platform India through a server-side route; its authenticated response was observed on 2026-12-04.",
   alternates: { canonical: "/explore" },
 };
 
@@ -65,9 +65,9 @@ export default async function ExplorePage({
       <PageContainer className="py-10 sm:py-12">
         <section className="rounded-card border border-blue-200 bg-blue-50 p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">OGD API — unconfirmed</Badge>
+            <Badge tone="info">OGD API — authenticated</Badge>
             <span className="text-xs font-medium text-muted-600">
-              Authenticated response not yet observed
+              Authenticated response observed 4 Dec 2026
             </span>
           </div>
           <h2 className="mt-3 text-lg font-semibold text-ink-900">
@@ -75,8 +75,9 @@ export default async function ExplorePage({
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-600">
             {mandiPriceDataset.description} The records are requested on demand
-            through IndiaData&rsquo;s server and are not stored. Authenticated
-            access to the source has not yet been confirmed.
+            through IndiaData&rsquo;s server and are not stored. The source does
+            not promise newest-first ordering, so check the dates shown with each
+            page of records.
           </p>
           <p className="mt-2 text-xs text-muted-500">
             Source: {mandiPriceDataset.source.name}. This is a source-data

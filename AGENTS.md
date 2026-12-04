@@ -4,9 +4,9 @@
 **Tagline:** Discover India through numbers.
 **Status:** Foundation setup complete (pending owner review). Phase 1 (frontend
 foundation and UI) is implemented and verified; acceptance is pending owner sign-off.
-Phase 2 (OGD API integration) is implemented for one `connected-unconfirmed`
-catalogue-listed resource; its authenticated verification is pending deployment. No
-other development phase has started.
+Phase 2 (OGD API integration) is implemented for one `verified-api`
+catalogue-listed resource; an authenticated response was observed on the deployed
+route on 2026-12-04. No other development phase has started.
 
 This file is the canonical instruction set for every human and AI agent working on
 IndiaData. Read it in full before starting any task. If a task instruction conflicts
@@ -332,10 +332,11 @@ A task is complete only when all applicable items are true:
   configured as agent tooling; the remaining four skills are placeholders.
 - **Phase 1 (implemented, acceptance pending):** frontend foundation and UI —
   application shell, design system, route shells, demo-labelled search, and E2E tests.
-- **Phase 2 (implemented for one resource, authenticated verification pending):**
+- **Phase 2 (implemented and verified for one resource):**
   server-side OGD integration only — one catalogue-listed resource in the
-  `connected-unconfirmed` state, a narrow `/api/ogd/[resourceId]` route, a catalogue
-  entry, and an OGD connection page labelled unconfirmed. No database, stored records,
+  `verified-api` state, a narrow `/api/ogd/[resourceId]` route, a catalogue
+  entry, and an OGD connection page that shows the returned date range and an
+  ordering caveat. No database, stored records,
   other datasets, or production-grade rate limiting.
 - **Phases 3–10:** defined in `docs/ROADMAP.md`; each begins only after explicit
   authorization and an approved plan. None has started.
