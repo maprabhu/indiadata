@@ -192,7 +192,12 @@ through the deployed route on 2026-12-04.
       returned HTTP 200 on 2026-12-04 with `records`, normalized fields,
       `pagination.total = 83,500,032`, `sourceUpdatedAt = null`, and
       `Cache-Control: no-store`. The response contained no `api-key` value or
-      key-bearing URL.
+      key-bearing URL, and the temporary diagnostic fields were absent.
+- [x] Deployed page, real browser: `/datasets/mandi-prices` rendered the
+      authenticated label, rows, and the date caveat ("Rows on this page span
+      21 Mar 2006 to 1 Jun 2006" for the first page). The browser made no request
+      to `api.data.gov.in`, logged no console errors, and the HTML contained no key
+      name or key-bearing URL.
 - [x] Production-server smoke check on the real route (no key configured): 503
       `LIVE_DATA_UNAVAILABLE`, 400 for invalid pagination/resource/query, 404 for an
       unknown resource, and `Cache-Control: no-store` observed. No upstream call was
