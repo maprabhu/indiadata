@@ -92,7 +92,7 @@ hook) and the config then starts the production server with `npm run start`, run
 against `http://127.0.0.1:3000` in two projects: Desktop Chrome and a mobile profile
 (Pixel 5).
 
-**Coverage (96 tests, all passing when last executed: 2026-12-04, exit 0):**
+**Coverage (100 tests, all passing when last executed: 2026-12-05, exit 0):**
 
 | File | Covers |
 | --- | --- |

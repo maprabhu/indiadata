@@ -359,12 +359,13 @@ trace.
 - **The route runs on the Edge runtime in `bom1`.** Requests from Vercel's default
   `iad1` region were refused by the source (`ECONNREFUSED`); the Edge runtime
   executed in `bom1` (Mumbai) and reached it. Next.js 16 marks the Edge runtime as
-  deprecated (`runtime = "edge"` is deprecated). A Node.js migration to the `bom1`
-  region was tested locally and returned `502 UPSTREAM_AUTH` from `iad1`,
-  confirming the source still refuses the default region. The Edge runtime remains
-  the working configuration; a follow-up will re-test when Next.js removes the
-  deprecation or when a Node.js function can be deployed to `bom1` with the
-  production key.
+  deprecated (`runtime = "edge"` is deprecated). A local Node.js test (running in
+  the default `iad1` region) returned `502 UPSTREAM_AUTH`, confirming the source
+  refuses the default region. A Node.js function deployed to `bom1` has **not** been
+  tested — local development cannot target a specific Vercel region. The Edge
+  runtime remains the working configuration; a follow-up will re-test when Next.js
+  removes the deprecation or when a Node.js function can be deployed to `bom1` with
+  the production key in a Preview deployment.
 - **Production key isolation.** `DATA_GOV_IN_API_KEY` is read by
   `src/lib/ogd/env.ts` only in Vercel Production. Preview deployments return
   `LIVE_DATA_UNAVAILABLE` (503) unless explicitly opted in with

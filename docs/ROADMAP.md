@@ -111,7 +111,7 @@ verified access to the OGD API.
 - [x] Production key isolation: Preview deployments fail closed (`LIVE_DATA_UNAVAILABLE`) without the production key; local development uses `.env.local`.
 - [x] Pagination boundary fix: `MAX_OFFSET = 5000` is enforced; `hasMore` never advertises a page the route would reject.
 - [ ] Production-grade rate limiting (no shared limiter; documented, not faked). A Vercel WAF rule is prepared and documented in `docs/API-CONTRACTS.md` §17 for owner review.
-- [ ] Edge runtime migration: currently required because the source refuses `iad1`; Next.js marks Edge as deprecated. Node.js in `bom1` was tested locally and still refused; follow-up tracked.
+- [ ] Edge runtime migration: currently required because the source refuses `iad1`; Next.js marks Edge as deprecated. A local Node.js test (default `iad1` region) returned `502 UPSTREAM_AUTH`; a Node.js function in `bom1` has **not** been tested — local development cannot target a specific Vercel region. Follow-up tracked.
 
 **Exit criteria:** No secret reaches the client bundle or logs; arbitrary upstream URLs
 and query strings are rejected; endpoints documented and exercised against the live

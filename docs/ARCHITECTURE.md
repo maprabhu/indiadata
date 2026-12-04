@@ -251,11 +251,13 @@ only.
   is documented in `docs/API-CONTRACTS.md` §17. It is not published; owner
   approval is required.
 - **Edge runtime deprecation tracked:** Next.js 16 marks `runtime = "edge"` as
-  deprecated. A Node.js function in the `bom1` region was tested locally and
-  returned `502 UPSTREAM_AUTH` from `iad1`, confirming the source still refuses
-  the default region. The Edge runtime remains the working configuration; a
-  follow-up will re-test when Next.js removes the deprecation or when a Node.js
-  function can be deployed to `bom1` with the production key.
+  deprecated. A local Node.js test (running in the default `iad1` region) returned
+  `502 UPSTREAM_AUTH`, confirming the source refuses the default region. A Node.js
+  function deployed to `bom1` has **not** been tested — local development cannot
+  target a specific Vercel region. The Edge runtime remains the working
+  configuration; a follow-up will re-test when Next.js removes the deprecation or
+  when a Node.js function can be deployed to `bom1` with the production key in a
+  Preview deployment.
 
 ## 11. Playwright MCP integration
 

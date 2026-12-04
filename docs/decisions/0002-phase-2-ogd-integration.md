@@ -106,11 +106,13 @@ frontend Next button is disabled accordingly. Tests cover offsets 4990, 5000,
 - Missing-value sentinels beyond `null`/empty string remain unverified; values are
   preserved as published and the limitation is shown in the UI.
 - The Edge runtime is required by the source's regional refusal today, but Next.js
-  marks it deprecated. A Node.js function in `bom1` was tested locally and returned
-  `502 UPSTREAM_AUTH` from `iad1`, confirming the source still refuses the default
-  region. The Edge runtime remains the working configuration; a follow-up will
-  re-test when Next.js removes the deprecation or when a Node.js function can be
-  deployed to `bom1` with the production key.
+  marks it deprecated. A local Node.js test (running in the default `iad1` region)
+  returned `502 UPSTREAM_AUTH`, confirming the source refuses the default region.
+  A Node.js function deployed to `bom1` has **not** been tested — local development
+  cannot target a specific Vercel region. The Edge runtime remains the working
+  configuration; a follow-up will re-test when Next.js removes the deprecation or
+  when a Node.js function can be deployed to `bom1` with the production key in a
+  Preview deployment.
 - `server-only` resolves through Next.js's bundled module alias, not a declared
   dependency. The boundary works today, but a framework upgrade must re-check it.
 - Tests exercise the pure handler with mocked upstream responses; they need no key

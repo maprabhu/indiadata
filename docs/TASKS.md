@@ -180,8 +180,10 @@ through the deployed route on 2026-12-04.
       have been observed so far, and the limitation is shown in the UI.
 - [ ] Revisit the Edge runtime if Next.js removes it (currently deprecated) or move
       the route to a region the source accepts on the Node runtime. A local Node.js
-      test returned `502 UPSTREAM_AUTH` from `iad1`; the source still refuses the
-      default region. Edge remains the working configuration.
+      test (running in the default `iad1` region) returned `502 UPSTREAM_AUTH`,
+      confirming the source refuses the default region. A Node.js function deployed
+      to `bom1` has **not** been tested — local development cannot target a specific
+      Vercel region. Edge remains the working configuration.
 - [x] Production key isolation: Preview deployments fail closed with
       `LIVE_DATA_UNAVAILABLE` (503) unless explicitly opted in with
       `OGD_ALLOW_PREVIEW_KEY=true` (not recommended). Local development uses
@@ -200,8 +202,8 @@ through the deployed route on 2026-12-04.
 - [x] `npm run typecheck` — exit 0.
 - [x] `npm run lint` — exit 0.
 - [x] `npm run build` — exit 0; `/api/ogd/[resourceId]` listed as a dynamic route.
-- [x] `npm run test:unit` — 22 passed, exit 0.
-- [x] `npm run test:e2e` — 96 passed, 0 failed, exit 0 (48 tests × 2 projects).
+- [x] `npm run test:unit` — 27 passed, exit 0.
+- [x] `npm run test:e2e` — 100 passed, 0 failed, exit 0 (48 tests × 2 projects + 4 new tests).
 - [x] `npm run check:secrets` — passed with 187 tracked files scanned.
 - [x] Deployed route, authenticated: `GET /api/ogd/35985678-...?limit=3&offset=0`
       returned HTTP 200 on 2026-12-04 with `records`, normalized fields,
