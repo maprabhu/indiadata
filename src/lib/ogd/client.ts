@@ -196,6 +196,14 @@ export async function fetchOgdResource({
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("offset", String(offset));
 
+  // Use an explicit controller rather than `AbortSignal.timeout`, which is not
+  // available in every server runtime (notably Vercel's Edge runtime).
+  const controller = new AbortController();
+  const timeout: ReturnType<typeof setTimeout> = setTimeout(
+    () => controller.abort(),
+    timeoutMs,
+  );
+
   let response: Response;
   try {
     response = await fetchImpl(url, {
@@ -203,7 +211,7 @@ export async function fetchOgdResource({
       headers: { Accept: "application/json" },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     });
   } catch (error) {
     if (isAbortError(error)) {
@@ -212,19 +220,24 @@ export async function fetchOgdResource({
         "The source did not respond in time.",
       );
     }
-    const cause = (error as { cause?: { code?: unknown } }).cause;
+    const cause = (error as { cause?: { code?: unknown; name?: unknown } })
+      .cause;
     const fetchError =
       typeof cause?.code === "string"
         ? cause.code
-        : error instanceof Error
-          ? error.name
-          : "UNKNOWN";
+        : typeof cause?.name === "string"
+          ? cause.name
+          : error instanceof Error
+            ? error.name
+            : "UNKNOWN";
     throw new OgdClientError(
       "UPSTREAM_UNAVAILABLE",
       "The source could not be reached.",
       null,
       fetchError,
     );
+  } finally {
+    clearTimeout(timeout);
   }
 
   if (response.status === 401 || response.status === 403) {
