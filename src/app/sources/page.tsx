@@ -43,16 +43,20 @@ export default function SourcesPage() {
             . The source data remains the property of its publishers.
           </p>
 
-          <h2>No live connection yet</h2>
+          <h2>One OGD connection</h2>
           <p>
-            Phase 1 does not call the OGD API. There is no API key in the browser,
-            no proxy endpoint, and no fetched dataset stored anywhere. The search
-            on this site runs entirely in your browser over a small static
+            Phase 2 connects one catalogue-listed OGD resource: daily mandi
+            prices. The browser calls IndiaData&rsquo;s own server-side route; the
+            server adds the API key and calls OGD. The key is never sent to the
+            browser, the route accepts only that allow-listed resource, and
+            fetched records are not stored. Authenticated access has not yet been
+            confirmed, so the page labels the connection as unconfirmed. The
+            search on this site still runs entirely in your browser over the
             demonstration collection.
           </p>
 
-          <h2>What every record will carry</h2>
-          <p>Before a dataset is shown as connected, its catalogue entry will record:</p>
+          <h2>What every record carries</h2>
+          <p>Before a dataset is shown as connected, its catalogue entry records:</p>
           <ul>
             <li>Dataset and resource title, plus the source identifier.</li>
             <li>The source name and a link to the dataset page.</li>

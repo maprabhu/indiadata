@@ -5,7 +5,7 @@ export const site = {
   tagline: "Discover India through numbers.",
   description:
     "IndiaData is an independent platform for discovering, exploring, and comparing Indian public datasets across states, sectors, and time periods.",
-  /** The intended primary source. Phase 1 does not call it. */
+  /** The intended primary source. Phase 2 requests one catalogue-listed resource. */
   source: {
     name: "Open Government Data (OGD) Platform India",
     shortName: "OGD Platform India",
@@ -15,7 +15,7 @@ export const site = {
   independence:
     "IndiaData is an independent project. It is not affiliated with, endorsed by, or operated by the Government of India.",
   phaseNote:
-    "Phase 1 is a frontend preview. No live datasets are connected and every record shown is demonstration content.",
+    "Phase 1 established the frontend foundation. Phase 2 adds one source-attributed OGD connection; the rest of the catalogue remains demonstration content.",
 } as const;
 
 export const primaryNav: NavItem[] = [
@@ -31,6 +31,7 @@ export const footerGroups: Array<{ title: string; items: NavItem[] }> = [
     title: "Explore",
     items: [
       { href: "/explore", label: "Datasets" },
+      { href: "/datasets/mandi-prices", label: "Daily mandi prices (OGD)" },
       { href: "/states", label: "States" },
       { href: "/categories", label: "Categories" },
       { href: "/insights", label: "Insights" },

@@ -1,7 +1,11 @@
 # IndiaData — Roadmap
 
-**Status:** Stage 1 — project foundation setup. Every phase below is **planned**.
-No phase has started, and no deliverable listed here exists yet.
+**Status:** Phase 1 (Frontend Foundation & UI) is implemented and verified but
+**acceptance is pending owner sign-off**. Phase 2 (OGD API Integration) has one
+catalogue-listed resource (`connected-unconfirmed`) and the secure server-side path
+implemented; its authenticated verification is pending deployment. The remaining phases
+are **planned** and have not started. The foundation setup stage is a prerequisite, not
+one of the ten development phases.
 
 Each phase begins only after explicit authorization from the project owner and an
 approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
@@ -10,7 +14,8 @@ approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
 
 - Phases are sequential in intent, not strictly in time; some work may overlap once
   contracts are agreed.
-- "Deliverables" describe intended outputs, not completed work.
+- "Deliverables" describe intended outputs, not completed work, except where marked
+  done for Phase 1.
 - "Exit criteria" are the conditions that must be demonstrably met before the next
   phase is authorized.
 - Anything not listed is out of scope until added through an approved change.
@@ -19,20 +24,22 @@ approved plan, per the stage gates in [`AGENTS.md`](../AGENTS.md).
 
 | Phase | Title | Status |
 | --- | --- | --- |
-| Foundation | Project foundation setup (Stage 1) | Complete (pending owner review) |
-| 1 | UI foundation and responsive layout | Not started |
-| 2 | OGD API integration and secure API layer | Not started |
-| 3 | Dataset discovery and verified metadata catalogue | Not started |
-| 4 | Dataset exploration and detail pages | Not started |
-| 5 | Reusable dynamic visualization engine | Not started |
-| 6 | Category dashboards | Not started |
-| 7 | State dashboards and geographic exploration | Not started |
-| 8 | Insights, rankings, comparisons, trends and maps | Not started |
-| 9 | Homepage refinement and data-driven content | Not started |
-| 10 | Reliability, performance, testing, SEO and deployment | Not started |
+| Foundation | Project foundation setup (prerequisite stage) | Complete (pending owner review) |
+| 1 | Frontend Foundation & UI | Implemented — acceptance pending |
+| 2 | OGD API Integration | Implemented (one resource) — authenticated verification pending |
+| 3 | Dataset Discovery | Not started |
+| 4 | Dataset Exploration | Not started |
+| 5 | Visualization Engine | Not started |
+| 6 | Category Dashboards | Not started |
+| 7 | State Exploration | Not started |
+| 8 | Insights | Not started |
+| 9 | Homepage Refinement | Not started |
+| 10 | Production Readiness | Not started |
 
-No phase in this table is complete. Status values change only when work has actually
-been performed and verified.
+Phase 1 deliverables exist and its technical checks were executed; formal acceptance
+still requires owner sign-off. Phase 2 was authorized and implemented for one
+catalogue-listed resource; its authenticated response is still unobserved. Status
+values change only when work has actually been performed and verified.
 
 ## 3. Foundation setup (Stage 1) — Complete (pending owner review)
 
@@ -51,9 +58,10 @@ ownership agreed; no application code, dependencies, or integrations introduced.
 **Status:** Deliverables exist and were validated during Stage 1. Owner review and
 acceptance are still pending, so the foundation is not marked fully closed.
 
-## 4. Phase 1 — UI foundation and responsive layout
+## 4. Phase 1 — Frontend Foundation & UI
 
-**Status:** **[x]** Complete and verified.
+**Status:** Implemented — acceptance pending. Implementation and technical checks are
+complete; owner sign-off has not yet been recorded.
 
 **Goal:** Create an accessible application shell with design tokens and layout
 primitives, using no real data. **Depends on:** Foundation setup complete.
@@ -69,31 +77,44 @@ primitives, using no real data. **Depends on:** Foundation setup complete.
 - [x] Demo-labelled search over a static demonstration catalogue (no OGD connection).
 - [x] Accessibility baseline: landmarks, heading hierarchy, focus states, keyboard navigation, labels, skip link.
 - [x] SEO metadata and robots.txt (noindex while preview).
-- [x] Playwright E2E tests: 78/78 passing across desktop and mobile viewports.
+- [x] Playwright E2E tests: 90/90 passing across desktop and mobile viewports at
+      Phase 1 sign-off (the suite is now 96 tests with the Phase 2 OGD-page cases),
+      including chart table fallback and a no-overflow sweep over all routes.
 - [x] Type checking and linting pass; production build succeeds.
+- [x] Accessibility audit on `/`, `/states`, and a no-results `/explore` view passes
+      Lighthouse accessibility with no failures (contrast and heading order fixed).
 
 **Exit criteria:** App builds and runs locally; layout verified at mobile, tablet, and
 desktop widths; keyboard navigation and focus states verified; no data fetching present.
-All criteria met. No Phase 2 work started.
+All technical criteria met and observed at Phase 1 sign-off. Phase 2 work has since
+started with owner authorization (§5). Formal Phase 1 acceptance is still pending
+owner sign-off.
 
-## 5. Phase 2 — OGD API integration and secure API layer
+## 5. Phase 2 — OGD API Integration
+
+**Status:** Implemented for one catalogue-listed resource as `connected-unconfirmed`;
+authenticated verification is pending deployment.
+Authorized by the project owner with a scope of the secure path and one dataset.
 
 **Goal:** Provide a narrow, secure, server-side path to the OGD API without exposing
 secrets or building an open proxy. **Depends on:** Phase 1; agreed API contracts;
 verified access to the OGD API.
 
 **Key deliverables:**
-- Server-only OGD client with timeouts, response-size limits, and error handling.
-- Route Handlers exposing purpose-built endpoints with allow-listed parameters.
-- Environment variable handling (`.env.example` names only) and secret redaction.
-- Rate limiting and safe, generic client-facing error responses.
-- API contract documentation and verification notes for each endpoint.
+- [x] Server-only OGD client with timeouts, response-size limits, and error handling.
+- [x] Route Handler (`/api/ogd/[resourceId]`) with allow-listed parameters.
+- [x] Environment variable handling (`.env.example` name only) and secret redaction.
+- [x] Safe, generic client-facing error responses.
+- [x] API contract documentation and verification notes.
+- [ ] Production-grade rate limiting (no shared limiter; documented, not faked).
+- [ ] Authenticated live-source exercise with results recorded.
 
 **Exit criteria:** No secret reaches the client bundle or logs; arbitrary upstream URLs
 and query strings are rejected; endpoints documented and exercised against the live
-source, with results recorded.
+source, with results recorded. The first three are observed; the live-source exercise
+is pending because the key is configured only in Vercel.
 
-## 6. Phase 3 — Dataset discovery and verified metadata catalogue
+## 6. Phase 3 — Dataset Discovery
 
 **Goal:** Make it possible to find datasets through a curated, verified catalogue.
 **Depends on:** Phase 2; data-discovery process and verification criteria.
@@ -108,7 +129,7 @@ source, with results recorded.
 **Exit criteria:** Every catalogue entry is verified and traceable; no unverified
 dataset appears as available; search and filters behave correctly on catalogue data.
 
-## 7. Phase 4 — Dataset exploration and detail pages
+## 7. Phase 4 — Dataset Exploration
 
 **Goal:** Let users understand a single dataset fully before using it.
 **Depends on:** Phase 3; API contracts from Phase 2.
@@ -123,7 +144,7 @@ dataset appears as available; search and filters behave correctly on catalogue d
 missing values display correctly; attribution present; unavailable or incompatible
 data is explained rather than silently omitted.
 
-## 8. Phase 5 — Reusable dynamic visualization engine
+## 8. Phase 5 — Visualization Engine
 
 **Goal:** Render charts and maps from configuration, with consistent conventions.
 **Depends on:** Phase 4; agreed visualization configuration contract.
@@ -139,7 +160,7 @@ data is explained rather than silently omitted.
 missing data is never plotted as zero; accessibility checks pass; conventions
 documented and applied consistently.
 
-## 9. Phase 6 — Category dashboards
+## 9. Phase 6 — Category Dashboards
 
 **Goal:** Provide focused dashboards for major themes. **Depends on:** Phase 5;
 sufficient verified catalogue coverage per category.
@@ -154,7 +175,7 @@ sufficient verified catalogue coverage per category.
 pass compatibility checks; categories without adequate data are clearly marked as
 pending rather than filled with substitutes.
 
-## 10. Phase 7 — State dashboards and geographic exploration
+## 10. Phase 7 — State Exploration
 
 **Goal:** Support state-level exploration and map-based navigation.
 **Depends on:** Phase 5; verified state-level datasets; agreed geographic boundaries.
@@ -168,7 +189,7 @@ pending rather than filled with substitutes.
 **Exit criteria:** State views show only verified data; unmatched or missing regions
 are visible, not blank-by-default; maps have text equivalents and keyboard support.
 
-## 11. Phase 8 — Insights, rankings, comparisons, trends and maps
+## 11. Phase 8 — Insights
 
 **Goal:** Turn verified datasets into explainable comparative views.
 **Depends on:** Phases 6 and 7; documented derivation rules.
@@ -183,7 +204,7 @@ are visible, not blank-by-default; maps have text equivalents and keyboard suppo
 inputs; incompatible comparisons are blocked or explained; no derived metric appears
 without a documented transformation.
 
-## 12. Phase 9 — Homepage refinement and data-driven content
+## 12. Phase 9 — Homepage Refinement
 
 **Goal:** Make the homepage a trustworthy entry point built from verified data.
 **Depends on:** Phases 3–8; approved content and editorial rules.
@@ -198,7 +219,7 @@ without a documented transformation.
 homepage data element traces to a catalogue entry; independence statement present;
 accessibility and performance checks pass.
 
-## 13. Phase 10 — Reliability, performance, testing, SEO and deployment
+## 13. Phase 10 — Production Readiness
 
 **Goal:** Harden the platform and ship it responsibly.
 **Depends on:** Phases 1–9 complete and reviewed.

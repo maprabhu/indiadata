@@ -6,10 +6,14 @@ IndiaData is an independent public-data exploration and visualization platform. 
 makes Indian government datasets easier to discover, explore, compare, understand,
 and visualize.
 
-> **Status: Phase 1 — frontend foundation complete.** The application shell, design
-> system, homepage, route shells, demo-only search, and Playwright tests are implemented
-> and verified. No live OGD API connection, database, or real dataset exists yet; all
-> data shown is clearly labelled demonstration content.
+> **Status: Phase 1 implemented (acceptance pending); Phase 2 — one OGD connection
+> implemented (authenticated success pending deployment).** The application shell,
+> design system, route shells, demo-labelled search, and Playwright tests are in place.
+> One catalogue-listed OGD resource (daily mandi prices) is requested on demand through
+> IndiaData's server and labelled as unconfirmed; the rest of the catalogue remains
+> clearly labelled demonstration content. There is no database. The authenticated
+> upstream response has not yet been observed locally and must be confirmed after
+> deployment.
 
 ## Vision
 
@@ -26,10 +30,10 @@ Open Government Data Platform or any government body.
 | Area | Status |
 | --- | --- |
 | Project foundation (structure, rules, agents, docs) | Complete (pending owner review) |
-| UI foundation and responsive layout | Complete (Phase 1) |
-| OGD API integration | Not started |
-| Dataset catalogue | Not started |
-| Exploration pages and visualizations | Not started |
+| UI foundation and responsive layout | Implemented — Phase 1 (acceptance pending) |
+| OGD API integration | One catalogue-listed resource implemented — Phase 2; authenticated success pending deployment check |
+| Dataset catalogue | One `connected-unconfirmed` entry; broader catalogue not started |
+| Exploration pages and visualizations | Dataset table implemented; charts and comparisons not started |
 
 See [`docs/TASKS.md`](docs/TASKS.md) for the live task tracker and
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for the planned phases.
@@ -65,8 +69,10 @@ indiadata/
 │   ├── app/               # Next.js App Router routes and global styles
 │   ├── components/        # Reusable UI, layout, data, chart, and search components
 │   ├── config/            # Site, category, and state configuration
-│   ├── data/demo/         # Clearly labelled demonstration catalogue and chart data
-│   ├── lib/               # Client-safe helpers (search, class names)
+│   ├── data/
+│   │   ├── demo/          # Clearly labelled demonstration catalogue and chart data
+│   │   └── catalogue/     # Verified OGD resource allow-list and provenance
+│   ├── lib/               # Search helpers, OGD client/handler, server-only env
 │   └── types/             # Shared TypeScript types
 ├── scripts/               # Dataset discovery and verification tooling
 ├── tests/                 # Unit and integration tests
@@ -78,16 +84,16 @@ indiadata/
 
 The roadmap is planned, not completed:
 
-1. UI foundation and responsive layout — **complete (Phase 1)**
-2. OGD API integration and secure API layer
-3. Dataset discovery and verified metadata catalogue
-4. Dataset exploration and detail pages
-5. Reusable dynamic visualization engine
-6. Category dashboards
-7. State dashboards and geographic exploration
-8. Insights, rankings, comparisons, trends, and maps
-9. Homepage refinement and data-driven content
-10. Reliability, performance, testing, SEO, and deployment
+1. Frontend Foundation & UI — **implemented, acceptance pending (Phase 1)**
+2. OGD API Integration — **one catalogue-listed resource implemented as `connected-unconfirmed` (Phase 2); authenticated success pending deployment check**
+3. Dataset Discovery
+4. Dataset Exploration
+5. Visualization Engine
+6. Category Dashboards
+7. State Exploration
+8. Insights
+9. Homepage Refinement
+10. Production Readiness
 
 Each phase starts only after an approved plan. Details and exit criteria are in
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
@@ -97,10 +103,14 @@ Each phase starts only after an approved plan. Details and exit criteria are in
 IndiaData is designed around the Open Government Data (OGD) Platform India. Data is
 fetched on demand from source APIs through a server-side layer. The initial
 architecture has **no permanent database** for fetched dataset records or historical
-data; only a verified metadata catalogue is kept in the repository.
+data; only a versioned catalogue of source metadata is kept in the repository.
 
 A dataset is presented as API-connected only after its endpoint and response shape
-have been verified and recorded.
+have been verified and recorded. The one connected resource was checked against
+the source's published metadata; its authenticated response has not yet been
+observed because the key is configured only in Vercel. See
+[`docs/DATA-DISCOVERY.md`](docs/DATA-DISCOVERY.md) §16 for the recorded evidence and
+open items.
 
 ## Data integrity principles
 
@@ -126,7 +136,7 @@ Agents and responsibilities are described in
 
 ## Getting started
 
-Phase 1 runs locally with Node.js 20+ and npm.
+The app runs locally with Node.js 20+ and npm.
 
 ```sh
 npm install
@@ -136,14 +146,19 @@ npm run dev        # http://localhost:3000
 Quality checks:
 
 ```sh
-npm run typecheck  # tsc --noEmit
-npm run lint       # eslint .
-npm run build      # next build
-npm run test:e2e   # builds, then starts the app and runs Playwright
+npm run typecheck   # tsc --noEmit
+npm run lint        # eslint .
+npm run build       # next build
+npm run test:unit   # API contract tests; mocked upstream, no key needed
+npm run test:e2e    # builds, then starts the app and runs Playwright
+npm run check:secrets
 ```
 
-Environment variables are documented in `.env.example`; copy it to `.env.local` and
-leave values empty until a later phase needs them. No OGD key is used in Phase 1.
+Environment variables are documented in `.env.example`. Copy it to `.env.local` and
+set `DATA_GOV_IN_API_KEY` there to use the OGD connection locally. The key is read only
+on the server; never prefix it with `NEXT_PUBLIC_`, commit it, or paste it into an
+issue. Without a key the OGD page shows a safe "data unavailable" state, not
+substituted data.
 
 ### What you will see
 
@@ -152,13 +167,18 @@ leave values empty until a later phase needs them. No OGD key is used in Phase 1
   dataset cards, and an insights preview.
 - Route shells for `/explore`, `/states`, `/categories`, `/insights`, `/about`,
   `/sources`, `/how-it-works`, `/disclaimer`, `/privacy`, and `/contact`.
-- Every demo record and chart is labelled "Demonstration data — not a real statistic".
+- `/datasets/mandi-prices`, which requests one catalogue-listed OGD resource through
+  `/api/ogd/[resourceId]` and shows source, publisher, fields, units caveat,
+  retrieval time, limitations, and an unconfirmed-auth notice with the records.
+- Every demo record and chart is labelled "Demonstration data — not a real statistic";
+  the mandi page is labelled as an OGD connection with authentication unconfirmed.
 
 ### What is deliberately absent
 
-- No OGD API connection, API key, proxy endpoint, or database.
-- No state dashboards, comparisons, rankings, or real charts.
-- No claim that any dataset is verified or live.
+- No database, cache, historical archive, or unrestricted proxy.
+- No production-grade rate limiting; see `docs/API-CONTRACTS.md` §16.5.
+- No state dashboards, comparisons, rankings, or real charts yet.
+- Only one dataset has an OGD connection configured; do not read the demo catalogue as verified data.
 
 ## Licence
 

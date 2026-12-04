@@ -1,12 +1,11 @@
 # IndiaData — Data Discovery and Verification
 
-> **Proposed process — not implemented.**
-> No dataset has been discovered, verified, or catalogued. The catalogue is
-> planned to start empty. Nothing here describes completed research, and no
-> dataset is claimed to be available through an API.
+> **Mixed status.** Sections 1–14 describe the process. Section 16 records the one
+> resource verified in Phase 2. No other dataset has been discovered, verified, or
+> catalogued.
 
-**Status:** Proposed. Stage 1 foundation.
-**Owner (planned):** data-discovery.
+**Status:** Process defined; one resource recorded (§16).
+**Owner:** data-discovery.
 **Related:** `docs/ARCHITECTURE.md`, `docs/API-CONTRACTS.md`, `AGENTS.md` §4–5.
 
 ## 1. Purpose
@@ -75,8 +74,8 @@ Unanswered questions are recorded as `unknown`, never filled in from assumption.
 - Duplicate or near-duplicate candidates are merged with a note, or kept separate
   with an explanation of the difference.
 
-No upstream resource identifier is asserted in this document, because none has
-been verified.
+No upstream identifier is treated as authority on its own. The single verified
+resource is recorded in §16 with its source evidence.
 
 ## 5. API verification
 
@@ -100,16 +99,19 @@ must be recorded and reviewed.
 
 | Status | Meaning | Displayed? | Live fetch? |
 | --- | --- | --- | --- |
-| `verified-api` | Endpoint and response shape verified and recorded | Yes | Yes |
+| `verified-api` | Endpoint and an authenticated response shape verified and recorded | Yes | Yes |
+| `connected-unconfirmed` | Endpoint configured and reachable, but no authenticated response observed; shown with an explicit unconfirmed label | Yes, labelled unconfirmed | Attempted, fails closed |
 | `metadata-only` | Metadata recorded; no verified API access | As metadata | No |
 | `inaccessible` | Source or resource could not be reached or used | No | No |
 | `deprecated` | Source marks it retired or superseded | Notice only | No |
 | `unverified` | Candidate logged, not yet researched | No | No |
 
-Only `verified-api` permits live data; all others are metadata-only or hidden.
-Promotion requires recorded evidence and a review step. Demotion is expected when
-drift is found and is not a failure to hide. `deprecated` entries are retained for
-traceability, not deleted silently.
+Only `verified-api` permits an unqualified "live" or "API-connected" claim.
+`connected-unconfirmed` may be requested on demand only while the UI labels the
+connection unconfirmed and fails closed on any error; it is not evidence of a
+successful data feed. Promotion requires recorded evidence and a review step.
+Demotion is expected when drift is found and is not a failure to hide.
+`deprecated` entries are retained for traceability, not deleted silently.
 
 ## 7. Metadata catalogue structure
 
@@ -186,15 +188,20 @@ they differ, IndiaData explains the limitation rather than comparing silently.
 | Field | Meaning |
 | --- | --- |
 | `documented` | Source documentation indicates an API exists |
-| `reachable` | A server-side request succeeded at verification time |
-| `shapeVerified` | Observed fields and types recorded and reviewed |
+| `reachable` | The endpoint answered a server-side request at verification time (any HTTP status) |
+| `shapeVerified` | The published field list and types were recorded and reviewed |
 | `authModel` | How access is granted, as observed |
 | `lastCheckedAt` | Timestamp of the most recent check |
+| `authenticatedFetchObserved` | A successful authenticated response was actually observed |
 | `notes` | Deviations, limits, or partial support |
 
 `documented: true` alone does **not** permit live fetching. Live fetching requires
-`reachable` and `shapeVerified` plus `verified-api` status. Availability is
-re-checked periodically, and drift demotes the status.
+`reachable`, an observed `shapeVerified`, and `verified-api` status. A resource whose
+`authenticatedFetchObserved` is `false` may be listed as `connected-unconfirmed` and
+requested on demand only while its UI labels the connection unconfirmed and it fails
+closed with an error. Claiming a successful live fetch requires
+`authenticatedFetchObserved: true` and a recorded response. Availability is re-checked
+periodically, and drift demotes the status.
 
 ## 11. Field and schema verification
 
@@ -260,9 +267,76 @@ Complete before any status is promoted to `verified-api`.
 A failed item means the entry stays at its current status. There is no partial
 promotion.
 
-## 15. Status
+## 15. Status of the process
 
-**Proposed process — not implemented.** The catalogue is empty. No dataset has
-been verified, no API has been called, and no entry may be presented as
-API-connected. Any future entry requires the checklist above and recorded
-evidence.
+The process is defined but not yet applied at scale. One resource is recorded in
+§16. Any further entry requires the checklist above and recorded evidence.
+
+## 16. Verification record — daily mandi prices
+
+**Catalogue entry:** `ogd-mandi-daily-prices`
+(`src/data/catalogue/ogd-resources.ts`)
+
+| Item | Recorded value |
+| --- | --- |
+| Resource title | Variety-wise Daily Market Prices Data of Commodity |
+| Dataset title | Current daily price of various commodities from various markets (Mandi) |
+| Resource page | https://www.data.gov.in/resource/variety-wise-daily-market-prices-data-commodity |
+| Catalogue page | https://www.data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi |
+| Upstream resource reference | `35985678-0d79-46b4-9ed6-6f13308a1d24` |
+| Publisher | Directorate of Marketing and Inspection (DMI), Department of Agriculture and Farmers Welfare, Ministry of Agriculture and Farmers Welfare |
+| Category | Agriculture |
+| Frequency | Daily, as stated |
+| Geography | All India, as stated |
+| Published fields | `State`, `District`, `Market`, `Commodity`, `Variety`, `Grade`, `Arrival_Date`, `Min_Price`, `Max_Price`, `Modal_Price`, `Commodity_Code` |
+| Units | Not stated on the reviewed resource page (`null`) |
+| Licence | Not stated on the reviewed resource page (`null`) |
+| Metadata checked at | 2026-12-04 |
+| `documented` | true — the public metadata marks the resource as API-available |
+| `reachable` | true — the endpoint answered a server-side request |
+| `shapeVerified` | false — only the published field list was recorded; no authenticated response was observed |
+| `authenticatedFetchObserved` | **false** — see below |
+| Verification status | `connected-unconfirmed`, with the caveat below |
+
+### 16.1 Evidence limits
+
+- The endpoint responded to an invalid test key with an authentication challenge.
+  That shows the endpoint exists and enforces auth; it does **not** prove the
+  resource returns data for the configured key.
+- An authenticated response was **not** observed locally. The OGD key is configured
+  only in Vercel and was deliberately not retrieved or reproduced.
+- The authenticated response shape must be confirmed after deployment. Until that
+  confirmation is recorded here, do not claim a successful live fetch.
+- The public metadata exposed a source-published key inside a file URL. That value
+  was not used, copied, or reproduced.
+- The reviewed resource page states no unit for the price fields, so the catalogue
+  records `units: null` and the UI says the source does not state one. No unit is
+  inferred.
+- IndiaData assigns its own catalogue identifier and does not accept a client-
+  supplied upstream identifier as authority; the route validates against this
+  catalogue.
+
+### 16.2 Checklist status
+
+Most checklist items are complete. The exceptions are explicit:
+
+- [x] Candidate recorded with a stable catalogue identifier.
+- [x] Source page captured: title, publisher, description, canonical URL.
+- [x] Category assigned from the description.
+- [x] Geography recorded as stated.
+- [x] Period recorded, including ambiguity.
+- [x] Source fields recorded verbatim.
+- [x] Source update date recorded, or marked unknown.
+- [x] Licence/terms recorded, or marked unknown with a limitation note.
+- [x] API availability assessed as a structured object.
+- [ ] Authenticated server-side verification observed with the key.
+- [ ] Observed authenticated response shape compared with published fields.
+- [ ] Units, date formats, geography representation, and missing-value sentinels confirmed as returned.
+- [x] Limitations documented; unobserved conventions are labelled as such.
+- [x] No secrets, keys, or key-bearing URLs in notes or logs.
+- [x] Entry validated against the TypeScript catalogue type.
+- [ ] Independent review completed and the caveat closed after deployment.
+
+The open items are why the catalogue entry is `connected-unconfirmed`, and why the
+UI labels the connection accordingly and shows an error, never substituted data, when
+a request fails.

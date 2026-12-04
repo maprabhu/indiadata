@@ -5,7 +5,35 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { site } from "@/config/site";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+/**
+ * Canonical/Open Graph URLs must not silently point at localhost in a deployed
+ * environment. A local build falls back to localhost; Vercel builds must supply an
+ * absolute `NEXT_PUBLIC_APP_URL`.
+ */
+function resolveSiteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+
+  if (configured) {
+    try {
+      new URL(configured);
+    } catch {
+      throw new Error(
+        "NEXT_PUBLIC_APP_URL must be an absolute URL when it is set.",
+      );
+    }
+    return configured;
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(
+      "NEXT_PUBLIC_APP_URL is required for canonical URLs in a deployed build.",
+    );
+  }
+
+  return "http://localhost:3000";
+}
+
+const siteUrl = resolveSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -24,8 +52,8 @@ export const metadata: Metadata = {
     "states",
     "statistics",
   ],
-  // Phase 1 is a demonstration preview. It must not be indexed as if it were a
-  // source of real statistics. Revisit when verified datasets ship.
+  // The preview must not be indexed as if it were a complete source of real
+  // statistics. Revisit when the verified catalogue is large enough to index.
   robots: {
     index: false,
     follow: false,

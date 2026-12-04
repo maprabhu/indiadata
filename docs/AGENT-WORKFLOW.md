@@ -1,12 +1,13 @@
 # IndiaData — Agent Workflow
 
-> **Planned operating model — not active.**
-> Stage 1 is foundation only; no agent is running product work. This document describes how
-> agents divide, coordinate, review, and report work from Phase 1 onward, once a phase is
-> explicitly authorized. `AGENTS.md` is canonical and may never be relaxed here, especially its
-> security (§6) and data-integrity (§4) rules.
+> **Operating model in use from Phase 1 onward.**
+> Phase 1 frontend work is implemented and awaiting owner acceptance; no other phase has
+> started. This document describes how agents divide, coordinate, review, and report work
+> once a phase is explicitly authorized. `AGENTS.md` is canonical and may never be relaxed
+> here, especially its security (§6) and data-integrity (§4) rules.
 
-**Status:** Stage 1 — foundation. Planning only.
+**Status:** Phase 1 implemented, acceptance pending; Phase 2 implemented for one
+`connected-unconfirmed` resource; later phases not started.
 
 ---
 
@@ -183,7 +184,11 @@ exact; "minor changes elsewhere" is a reporting failure.
 
 From `AGENTS.md` §12; only the project owner may waive one.
 
-- **Stage 1 (current):** foundation only — docs, structure, configuration, two reviewed skills (`frontend-design`, `playwright-testing`), and Playwright MCP as agent tooling. No UI, no API integration, no application dependencies, no database.
+- **Stage 1 (complete, pending owner review):** foundation — docs, structure, configuration, two reviewed skills (`frontend-design`, `playwright-testing`), and Playwright MCP as agent tooling.
+- **Phase 1 (implemented, acceptance pending):** frontend foundation and UI only. No OGD API integration, real dataset, or database exists.
+- **Phases 2–10:** Phase 2 is implemented for one `connected-unconfirmed` resource;
+  Phases 3–10 are not started. Each requires explicit authorization and an approved
+  plan.
 - **Phases 1–10:** per `docs/ROADMAP.md`; each starts only after explicit authorization and an approved plan.
 
 A gate passes only when: an approved plan exists and scope was respected; the definition of done

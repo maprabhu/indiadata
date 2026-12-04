@@ -61,16 +61,18 @@ export default function AboutPage() {
 
           <h2>Where the project is now</h2>
           <p>
-            Phase 1 is a frontend foundation. It establishes the visual
-            identity, navigation, reusable components, route structure, and
-            testing setup. The catalogue you can search is a clearly labelled
-            demonstration collection, and no live OGD API connection exists yet.
+            Phase 1 established the frontend foundation: the visual identity,
+            navigation, reusable components, route structure, and testing setup.
+            Phase 2 adds one catalogue-listed OGD resource, daily mandi prices,
+            requested on demand through IndiaData&rsquo;s server; authenticated
+            access is not yet confirmed. The catalogue you can search remains a
+            clearly labelled demonstration collection.
           </p>
           <p>
-            Nothing on this site should be read as a verified statistic. When
-            real datasets arrive, each one will carry its source name, source
-            URL, resource identifier, retrieval time, licence or terms where
-            available, and any transformation notes.
+            Demonstration records are not verified statistics. The OGD-connected
+            dataset is labelled separately and carries its source name, source URL,
+            resource identifier, fields, limitations, and retrieval time. Licence
+            or terms are shown only where the source states them.
           </p>
 
           <h2>Principles</h2>

@@ -9,6 +9,38 @@ test.describe("Accessibility basics", () => {
     await expect(h1s.first()).toHaveText(/Discover India through numbers\./);
   });
 
+  test("heading levels do not skip downward", async ({ page }) => {
+    const routes = [
+      "/",
+      "/explore",
+      "/states",
+      "/categories",
+      "/insights",
+      "/about",
+      "/does-not-exist",
+    ];
+
+    for (const route of routes) {
+      await page.goto(route);
+      await expect(page.locator("h1").first()).toBeVisible();
+      const levels = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6")).map((h) =>
+          Number(h.tagName.slice(1)),
+        ),
+      );
+
+      expect(levels.length, `${route} should contain headings`).toBeGreaterThan(0);
+      expect(levels[0], `${route} should start at h1`).toBe(1);
+
+      for (let i = 1; i < levels.length; i += 1) {
+        expect(
+          levels[i] - levels[i - 1],
+          `${route}: heading jumps from h${levels[i - 1]} to h${levels[i]} at position ${i}`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   test("visible focus indicators on interactive elements", async ({ page }) => {
     await page.goto("/");
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -21,11 +53,13 @@ test.describe("Accessibility basics", () => {
 
   test("search input is labelled", async ({ page }) => {
     await page.goto("/");
-    // The visible label "Search demonstration datasets" is bound via <label htmlFor>.
-    await expect(page.locator('input[type="search"]').first()).toBeVisible();
-    await expect(
-      page.locator('label').filter({ hasText: /Search demonstration datasets/i }),
-    ).toBeVisible();
+    // The label must be associated with the input via htmlFor/id, not just present.
+    const input = page.locator('input[type="search"]').first();
+    await expect(input).toBeVisible();
+    const id = await input.getAttribute("id");
+    expect(id, "search input needs an id for label association").toBeTruthy();
+    const label = page.locator(`label[for="${id}"]`);
+    await expect(label).toHaveText(/Search demonstration datasets/i);
   });
 
   test("demo label is perceivable as a badge", async ({ page }) => {

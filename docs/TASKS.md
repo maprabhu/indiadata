@@ -3,8 +3,11 @@
 Live task tracker. Update status only after the work is actually done and verified.
 
 **Legend:** `[ ]` pending · `[~]` in progress · `[x]` done and verified · `[!]` blocked
-**Last updated:** 2026-11-29
-**Current stage:** Stage 1 — foundation complete, pending owner review. Phase 1 — frontend foundation implemented and verified.
+**Last updated:** 2026-12-04
+**Current stage:** Foundation complete (pending owner review). Phase 1 —
+frontend foundation implemented and verified; acceptance pending owner sign-off.
+Phase 2 — one OGD endpoint and one `connected-unconfirmed` catalogue entry implemented;
+authenticated success pending deployment verification.
 
 ---
 
@@ -74,9 +77,13 @@ IndiaData, and obtain approval before activation.
 
 ---
 
-## Phase 1 — UI foundation and responsive layout
+## Phase 1 — Frontend Foundation & UI
 
-Status: **[x]** Done and verified (implemented, typechecked, linted, and E2E tested).
+Status: **Implemented — acceptance pending.** Implementation and technical checks are
+complete; formal owner acceptance has not been recorded, so Phase 1 is not marked
+"done" yet.
+
+### Implemented
 
 - [x] Initialize Next.js app with TypeScript strict and Tailwind CSS.
 - [x] Establish design tokens from `docs/UI-DESIGN.md`.
@@ -88,44 +95,97 @@ Status: **[x]** Done and verified (implemented, typechecked, linted, and E2E tes
 - [x] Add demo-labelled search over a static demonstration catalogue.
 - [x] Add initial route shells for /, /explore, /states, /categories, /insights, /about, /sources, /how-it-works, /disclaimer, /privacy, /contact.
 - [x] Establish accessibility baseline (landmarks, focus, keyboard, labels).
-- [x] Verify responsive behaviour at mobile/tablet/desktop (E2E tested).
+- [x] Verify responsive behaviour at mobile/tablet/desktop.
 - [x] Add SEO metadata and robots.txt (noindex for preview).
-- [x] Add Playwright E2E tests; 78/78 passing.
-- [x] Type checking and linting pass.
-- [x] Security review completed by security-reviewer agent (PASS, no Critical/High;
-      one Low finding — unbounded search input — fixed with `maxLength={200}` and a
-      query cap in `src/lib/search.ts`).
-- [x] QA review completed directly by the Orchestrator against the Phase 1
-      definition of done (the `qa` subagent could not run because the account reached
-      its free usage limit). Checks performed: no fabricated statistics in `src/`,
-      demo data labelled on every surface, no network calls, no secrets, no
-      unrestricted endpoints, noindex/robots disallow, all 11 routes present, E2E and
-      static checks re-run after the security fix.
-- [ ] Independent `qa` agent sign-off — deferred until the usage limit resets; the
-      Orchestrator review above stands in for it meanwhile and is recorded here as
-      such.
 
-No Phase 2 work has been started.
+### Verified (commands actually run, results observed)
+
+- [x] `npm run typecheck` — exit 0.
+- [x] `npm run lint` — exit 0.
+- [x] `npm run build` — production build succeeds (14/14 static pages).
+- [x] `npm run test:e2e` — 90 passed, 0 failed, 0 skipped, exit 0.
+- [x] Playwright coverage added for chart canvas rendering, the chart data-table
+      fallback, heading-order, label association, and a no-horizontal-overflow sweep
+      across all routes at 375px and 768px.
+- [x] Lighthouse accessibility audit: `/`, `/states`, and a no-results `/explore`
+      view each score 1.0 with no failures.
+- [x] Fixed genuine accessibility defects found during acceptance: `text-muted-500`
+      contrast raised to ≥4.5:1 (was 4.05:1), and state/empty headings changed from
+      h3 to h2 to remove an h1→h3 skip.
+- [x] Security review completed by `security-reviewer` agent. Findings fixed:
+      `npm audit` now reports 0 vulnerabilities (dev-only `cross-spawn` advisory
+      resolved); security headers added and `X-Powered-By` disabled; privacy copy
+      corrected to describe server-processed search URLs; invalid `category` values
+      capped and no longer echoed; Playwright MCP docs pinned to the configured
+      version. Deployment-time `NEXT_PUBLIC_APP_URL` validation added. A
+      zero-dependency `npm run check:secrets` check now guards against committed env
+      files and non-empty secret assignments in tracked files and history.
+- [x] QA review completed by the `qa` agent: PASS WITH GAPS; the reported gaps
+      (chart fallback untested, overflow only on one route, weak label assertion)
+      were addressed with new tests.
+
+### Pending acceptance
+
+- [ ] Owner review and formal acceptance of Phase 1.
+- [ ] Rotate the `DATA_GOV_IN_API_KEY` exposed during the Phase 1 conversation. The
+      old value was removed from `.env.local`, but it remains in the local OpenCode
+      session database until that session is deleted. Treat it as compromised.
+- [ ] Optional: broaden the browser matrix beyond Chromium (deferred to Phase 10).
 
 ---
 
-## Phase 2 — OGD API integration and secure API layer
+## Phase 2 — OGD API Integration
 
-Status: **Pending**
+Status: **Implemented (one catalogue-listed resource, `connected-unconfirmed`);
+authenticated success pending deployment check.** Authorized by the project owner.
+Scope was one resource and the secure server-side path, not the wider catalogue.
 
-- [ ] Define the server API contract per `docs/API-CONTRACTS.md`.
-- [ ] Add server-side environment validation for the OGD key.
-- [ ] Build the server-only OGD client with timeouts and size limits.
-- [ ] Add allow-listed request validation.
-- [ ] Add response normalization and provenance metadata.
-- [ ] Add error mapping and safe client messages.
-- [ ] Add rate-limiting and abuse-resistance measures.
-- [ ] Add server-side tests for success, failure, and malformed responses.
-- [ ] Verify no key reaches the client or logs.
+### Implemented
+
+- [x] Define the implemented server API contract in `docs/API-CONTRACTS.md` §16.
+- [x] Read `DATA_GOV_IN_API_KEY` only in `src/lib/server/env.ts` behind `import "server-only"`.
+- [x] Build the server-side OGD client with an 8s timeout, no redirects, and a response-size cap.
+- [x] Add allow-listed resource validation, `limit`/`offset` bounds, and unknown-parameter rejection.
+- [x] Normalize verified fields; keep missing values `null`, never `0`.
+- [x] Record the resource as `connected-unconfirmed` until an authenticated response is observed; label the UI accordingly.
+- [x] Return provenance (source, fields, units, limitations, retrieval time).
+- [x] Map upstream failures to safe error codes and messages.
+- [x] Add `/api/ogd/[resourceId]` (GET only, `no-store`) and keep the key server-side.
+- [x] Add the OGD connection page and link it from Explore.
+- [x] Add unit/API contract tests with mocked upstream responses.
+- [x] Add browser tests for loading, success, empty, and error states.
+- [x] Scan tracked files, Git history, and client bundles for key material.
+
+### Not done / follow-ups
+
+- [ ] Confirm an authenticated response after deployment. The local environment
+      has no key, so this was not observed.
+- [ ] Add production-grade rate limiting. No shared limiter exists; an in-memory
+      fake was deliberately rejected. See `docs/API-CONTRACTS.md` §16.5. The
+      endpoint is documented as abuse-exposed until a shared limiter exists.
+- [x] Independent security review of the Phase 2 changes completed. Findings
+      addressed: status/copy demoted to `connected-unconfirmed`, streamed response
+      cap added, extra error/redirect/oversize tests added, and docs/ADR reconciled.
+      Remaining items are the shared rate limiter and post-deployment authenticated
+      verification.
+- [ ] Record the authenticated response shape once observed.
+
+### Verified (commands actually run, results observed)
+
+- [x] `npm run typecheck` — exit 0.
+- [x] `npm run lint` — exit 0.
+- [x] `npm run build` — exit 0; `/api/ogd/[resourceId]` listed as a dynamic route.
+- [x] `npm run test:unit` — 21 passed, exit 0.
+- [x] `npm run test:e2e` — 96 passed, 0 failed, exit 0 (48 tests × 2 projects).
+- [x] `npm run check:secrets` — passed with the current tracked and untracked file set.
+- [x] Production-server smoke check on the real route (no key configured): 503
+      `LIVE_DATA_UNAVAILABLE`, 400 for invalid pagination/resource/query, 404 for an
+      unknown resource, and `Cache-Control: no-store` observed. No upstream call was
+      made because the key is absent.
 
 ---
 
-## Phase 3 — Dataset discovery and verified metadata catalogue
+## Phase 3 — Dataset Discovery
 
 Status: **Pending**
 
@@ -139,7 +199,7 @@ Status: **Pending**
 
 ---
 
-## Phase 4 — Dataset exploration and detail pages
+## Phase 4 — Dataset Exploration
 
 Status: **Pending**
 
@@ -152,7 +212,7 @@ Status: **Pending**
 
 ---
 
-## Phase 5 — Reusable dynamic visualization engine
+## Phase 5 — Visualization Engine
 
 Status: **Pending**
 
@@ -165,7 +225,7 @@ Status: **Pending**
 
 ---
 
-## Phase 6 — Category dashboards
+## Phase 6 — Category Dashboards
 
 Status: **Pending**
 
@@ -177,7 +237,7 @@ Status: **Pending**
 
 ---
 
-## Phase 7 — State dashboards and geographic exploration
+## Phase 7 — State Exploration
 
 Status: **Pending**
 
@@ -189,7 +249,7 @@ Status: **Pending**
 
 ---
 
-## Phase 8 — Insights, rankings, comparisons, trends, and maps
+## Phase 8 — Insights
 
 Status: **Pending**
 
@@ -202,7 +262,7 @@ Status: **Pending**
 
 ---
 
-## Phase 9 — Homepage refinement and data-driven content
+## Phase 9 — Homepage Refinement
 
 Status: **Pending**
 
@@ -214,7 +274,7 @@ Status: **Pending**
 
 ---
 
-## Phase 10 — Reliability, performance, testing, SEO, and deployment
+## Phase 10 — Production Readiness
 
 Status: **Pending**
 

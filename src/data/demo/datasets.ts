@@ -95,7 +95,7 @@ export const demoDatasets: DemoDataset[] = [
     summary:
       "An illustrative record used to preview a housing and urban development dataset.",
     category: "housing",
-    geography: "Selected cities",
+    geography: "Selected states",
     granularity: "State",
     tags: ["housing", "urban", "construction"],
     isDemo: true,

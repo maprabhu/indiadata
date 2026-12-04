@@ -2,8 +2,11 @@
 
 **Project:** IndiaData
 **Tagline:** Discover India through numbers.
-**Status:** Foundation setup complete (pending owner review). No product features are
-implemented yet.
+**Status:** Foundation setup complete (pending owner review). Phase 1 (frontend
+foundation and UI) is implemented and verified; acceptance is pending owner sign-off.
+Phase 2 (OGD API integration) is implemented for one `connected-unconfirmed`
+catalogue-listed resource; its authenticated verification is pending deployment. No
+other development phase has started.
 
 This file is the canonical instruction set for every human and AI agent working on
 IndiaData. Read it in full before starting any task. If a task instruction conflicts
@@ -206,7 +209,7 @@ indiadata/
 │   ├── commands/          # Slash commands
 │   └── skills/            # Reviewed skills (two active, four placeholders)
 ├── docs/                  # Project documentation and ADRs
-├── src/                   # Application source (empty until Phase 1)
+├── src/                   # Next.js App Router application (Phase 1 frontend)
 ├── scripts/               # Discovery and verification tooling
 ├── tests/                 # Unit and integration tests
 ├── e2e/                   # Playwright end-to-end tests
@@ -324,12 +327,18 @@ A task is complete only when all applicable items are true:
 
 ## 12. Stage gates
 
-- **Stage 1 (current):** project foundation only. No UI, no API integration, no
-  dependencies, no database. Two reviewed skills are installed (`frontend-design`,
-  `playwright-testing`) and Playwright MCP is configured as agent tooling; the remaining
-  four skills are placeholders.
-- **Phases 1–10:** defined in `docs/ROADMAP.md`; each begins only after explicit
-  authorization and an approved plan.
+- **Stage 1 (complete, pending owner review):** project foundation. Two reviewed
+  skills are installed (`frontend-design`, `playwright-testing`) and Playwright MCP is
+  configured as agent tooling; the remaining four skills are placeholders.
+- **Phase 1 (implemented, acceptance pending):** frontend foundation and UI —
+  application shell, design system, route shells, demo-labelled search, and E2E tests.
+- **Phase 2 (implemented for one resource, authenticated verification pending):**
+  server-side OGD integration only — one catalogue-listed resource in the
+  `connected-unconfirmed` state, a narrow `/api/ogd/[resourceId]` route, a catalogue
+  entry, and an OGD connection page labelled unconfirmed. No database, stored records,
+  other datasets, or production-grade rate limiting.
+- **Phases 3–10:** defined in `docs/ROADMAP.md`; each begins only after explicit
+  authorization and an approved plan. None has started.
 - Any request that would cross a stage gate must be confirmed by the project owner
   before work starts.
 

@@ -1,8 +1,11 @@
 # IndiaData — Project Overview
 
-**Status:** Stage 1 — project foundation setup. No product features are implemented.
-No dataset has been verified, connected, or displayed. Everything described below is
-planned or proposed, not built.
+**Status:** Phase 1 — frontend foundation and website UI — implemented, acceptance
+pending owner sign-off. Phase 2 — one server-side OGD connection — is implemented for a
+single `connected-unconfirmed` resource; its authenticated response has not been
+observed and must be confirmed after deployment. There is no database, no stored
+record archive, and no other verified dataset. Everything described as a future feature
+is planned, not built.
 
 **Canonical rules:** [`AGENTS.md`](../AGENTS.md) takes precedence over this document.
 If the two disagree, `AGENTS.md` wins.
@@ -97,8 +100,11 @@ or presenting IndiaData as an official source is out of scope.
 
 ## 7. Planned core features
 
-All items below are **future work**. None is implemented. Each belongs to a later phase
-in [`ROADMAP.md`](./ROADMAP.md) and begins only after explicit authorization.
+Phase 1 implements the **interface shell only**: design tokens, reusable components,
+the homepage layout, route shells, and a demo-labelled search over a static
+demonstration catalogue. No real dataset, statistic, API connection, or dashboard
+exists. The features below remain future work; each belongs to a later phase in
+[`ROADMAP.md`](./ROADMAP.md) and begins only after explicit authorization.
 
 | Feature | Description | Phase (planned) |
 | --- | --- | --- |
@@ -171,16 +177,28 @@ IndiaData is explicitly **not**:
 | Area | Status |
 | --- | --- |
 | Foundation setup (rules, docs, configuration) | Complete (pending owner review) |
-| Application code | Not started |
-| UI implementation | Not started |
-| OGD API integration | Not started |
-| Dataset catalogue | Not started |
-| Testing and deployment | Not started |
+| Application code | Implemented — Phase 1 frontend + one Phase 2 route |
+| UI implementation | Implemented — homepage, shell, components, route shells, OGD connection page (acceptance pending) |
+| OGD API integration | One catalogue-listed resource implemented as `connected-unconfirmed`; authenticated success pending deployment |
+| Dataset catalogue | One `connected-unconfirmed` entry; broader catalogue not started |
+| Unit / integration testing | API contract tests implemented; wider integration suite not started |
+| End-to-end testing | Implemented — Playwright suite (Phase 1 + OGD connection states) |
+| Deployment | Not started |
 
-Stage 1 covers project foundation only: documentation, configuration, and rules. No
-UI, API integration, application dependencies, or database are in place. Two reviewed
-skills (`frontend-design`, `playwright-testing`) are installed and adapted; the other
-four skill directories are placeholders. Playwright MCP is configured as agent tooling.
+Phase 1 delivered the frontend foundation: the Next.js App Router application,
+design tokens, layout shell, reusable components, homepage sections, route shells,
+client-side demonstration search, and Playwright end-to-end tests. Phase 2 adds one
+narrow server-side endpoint (`/api/ogd/[resourceId]`), a catalogue entry for daily mandi
+prices labelled `connected-unconfirmed`, and an OGD connection page. There is still
+**no** database, no
+stored dataset records, and no state or category dashboard. Two reviewed skills
+(`frontend-design`, `playwright-testing`) are installed and adapted; the other four
+skill directories are placeholders. Playwright MCP is configured as agent tooling.
+
+Phase 1 is **implemented and verified** but **not yet formally accepted**; owner
+sign-off is pending. Phase 2 is implemented and tested with mocked upstream data;
+an authenticated response has not been observed locally because the key is
+configured only in Vercel, so authenticated success must be confirmed after deployment.
 
 ## 12. Related documents
 

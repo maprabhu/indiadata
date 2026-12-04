@@ -47,8 +47,8 @@ export function DatasetCard({ dataset }: { dataset: DemoDataset }) {
 
       <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-muted-500">
         <Icon name="info" className="mt-0.5 h-3.5 w-3.5" />
-        Demonstration record — not a real dataset. Detail pages arrive in a later
-        phase.
+        Demonstration record — not a real dataset. Only verified datasets have
+        detail pages.
       </p>
     </article>
   );

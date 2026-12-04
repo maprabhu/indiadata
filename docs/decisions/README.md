@@ -1,9 +1,10 @@
 # Architecture Decision Records
 
-> **No ADRs have been recorded yet.** The index below is intentionally empty, and nothing in this
-> directory should be read as an architectural decision. `AGENTS.md` outranks any ADR.
+> ADRs are recorded below. `AGENTS.md` outranks any ADR, and a `proposed` ADR is not
+> binding until accepted.
 
-**Status:** Stage 1 — foundation. Process defined, no decisions recorded.
+**Status:** Two ADRs recorded; the Phase 2 ADR is accepted for implementation with a
+tracked abuse-risk follow-up.
 
 An ADR records one decision: the context that forced it, the options considered, the choice, and
 the consequences. ADRs rank below `AGENTS.md` (`AGENTS.md` §1) and above the descriptive docs
@@ -100,7 +101,8 @@ Source documentation, related ADRs, or the task that prompted this.
 
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
-| — | *No ADRs recorded yet* | — | — |
+| [0001](0001-phase-1-frontend-stack.md) | Phase 1 frontend stack and dependencies | accepted | 2026-11-28 |
+| [0002](0002-phase-2-ogd-integration.md) | Phase 2 server-side OGD integration | accepted (implementation) | 2026-12-04 |
 
 Update this table when an ADR is added and when its status changes.
 

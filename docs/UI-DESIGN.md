@@ -4,8 +4,8 @@
 exist in `src/app/globals.css` and `src/components/`. Deviations from this proposal are
 noted inline.
 
-**Scope note:** This document defines intent and rules for future UI work. It does not
-describe implemented behaviour. [`AGENTS.md`](../AGENTS.md) takes precedence over it.
+**Scope note:** This document defines the implemented Phase 1 UI and the rules for
+later UI work. [`AGENTS.md`](../AGENTS.md) takes precedence over it.
 
 ---
 

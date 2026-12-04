@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { DatasetSearch } from "@/components/search/dataset-search";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
 import { PageContainer } from "@/components/ui/section";
 import { categories, isCategorySlug } from "@/config/categories";
+import { mandiPriceDataset } from "@/data/catalogue/ogd-resources";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
   title: "Explore datasets",
   description:
-    "Search the Phase 1 demonstration catalogue by dataset, state, or category. No live OGD connection is active yet.",
+    "Search the demonstration catalogue by dataset, state, or category. One separately labelled dataset is requested from the OGD Platform India through a server-side route; its authenticated response is not yet confirmed.",
   alternates: { canonical: "/explore" },
 };
 
@@ -27,8 +30,11 @@ export default async function ExplorePage({
   const params = await searchParams;
   const query =
     typeof params.q === "string" ? params.q.slice(0, 120) : "";
+  // Cap the parameter and never echo the raw value back into the page.
   const requestedCategory =
-    typeof params.category === "string" ? params.category : undefined;
+    typeof params.category === "string"
+      ? params.category.slice(0, 64)
+      : undefined;
   const category =
     requestedCategory && isCategorySlug(requestedCategory)
       ? requestedCategory
@@ -48,16 +54,44 @@ export default async function ExplorePage({
     <>
       <PageHeader
         title="Explore datasets"
-        description="Search the Phase 1 demonstration catalogue. Every record is an illustrative placeholder: no statistics, publishers, or source identifiers are shown."
+        description="Search the demonstration catalogue, or open the one dataset with an OGD connection configured. Demonstration records are illustrative placeholders: no statistics, publishers, or source identifiers are shown for them."
         breadcrumbs={[
           { href: "/", label: "Home" },
           { label: "Explore" },
         ]}
-        badge="Phase 1 preview"
+        badge="Demo catalogue + OGD connection"
       />
 
       <PageContainer className="py-10 sm:py-12">
-        <DemoNotice />
+        <section className="rounded-card border border-blue-200 bg-blue-50 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">OGD API — unconfirmed</Badge>
+            <span className="text-xs font-medium text-muted-600">
+              Authenticated response not yet observed
+            </span>
+          </div>
+          <h2 className="mt-3 text-lg font-semibold text-ink-900">
+            {mandiPriceDataset.datasetTitle}
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-600">
+            {mandiPriceDataset.description} The records are requested on demand
+            through IndiaData&rsquo;s server and are not stored. Authenticated
+            access to the source has not yet been confirmed.
+          </p>
+          <p className="mt-2 text-xs text-muted-500">
+            Source: {mandiPriceDataset.source.name}. This is a source-data
+            connection, not a demonstration record.
+          </p>
+          <div className="mt-4">
+            <ButtonLink href="/datasets/mandi-prices" size="sm">
+              View OGD records
+            </ButtonLink>
+          </div>
+        </section>
+
+        <div className="mt-8">
+          <DemoNotice />
+        </div>
 
         <div className="mt-8">
           <h2 className="text-sm font-semibold text-ink-900">Filter by category</h2>
@@ -103,8 +137,8 @@ export default async function ExplorePage({
             role="status"
             className="mt-6 rounded-lg border border-amber-600/30 bg-amber-100/60 px-4 py-3 text-sm text-ink-700"
           >
-            The category “{requestedCategory}” is not recognised, so all
-            demonstration records are shown.
+            The category is not recognised, so all demonstration records are
+            shown.
           </p>
         ) : null}
 

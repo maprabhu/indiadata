@@ -39,7 +39,6 @@ test.describe("Responsive layouts", () => {
       });
       expect(overflowing).toBe(false);
     });
-
     test(`${size.label}: primary navigation is present and usable`, async ({ page }) => {
       await page.goto("/");
       await page.setViewportSize({ width: size.width, height: size.height });
@@ -55,6 +54,39 @@ test.describe("Responsive layouts", () => {
       // Footer links reachable.
       const contact = page.getByRole("link", { name: /Contact/i, exact: true });
       await expect(contact).toBeVisible();
+    });
+  }
+});
+
+test.describe("Responsive route sweep", () => {
+  const routes = [
+    "/",
+    "/explore",
+    "/states",
+    "/categories",
+    "/insights",
+    "/about",
+    "/sources",
+    "/how-it-works",
+    "/disclaimer",
+    "/privacy",
+    "/contact",
+  ];
+
+  for (const width of [375, 768]) {
+    test(`no horizontal overflow across all routes at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 812 });
+
+      for (const route of routes) {
+        await page.goto(route);
+        const overflowing = await page.evaluate(() => {
+          const root = document.documentElement;
+          return root.scrollWidth > root.clientWidth;
+        });
+        expect(overflowing, `horizontal overflow on ${route} at ${width}px`).toBe(
+          false,
+        );
+      }
     });
   }
 });

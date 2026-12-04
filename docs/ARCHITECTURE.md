@@ -1,12 +1,14 @@
 # IndiaData — Architecture
 
-> **Proposed architecture — not implemented.**
-> This describes the intended shape of IndiaData during Stage 1 (foundation
-> only). No application code, API integration, dependency, or deployment exists
-> yet. Every statement is a plan, not observed behaviour. Where this document and
-> `AGENTS.md` disagree, `AGENTS.md` wins.
+> **Partially implemented.**
+> The Phase 1 frontend shell exists in `src/` (App Router pages, components, design
+> tokens, demo-labelled search). Phase 2 adds one implemented OGD endpoint and one
+> `connected-unconfirmed` catalogue entry. Caching, deployment hardening beyond Vercel
+> defaults, and the wider proposed API surface are **not implemented**. Where this
+> document and `AGENTS.md` disagree, `AGENTS.md` wins.
 
-**Status:** Proposed. Stage 1 foundation.
+**Status:** Phase 1 frontend and one Phase 2 OGD resource implemented; authenticated
+success not yet observed. Wider API and data layers proposed.
 **Data source:** Open Government Data (OGD) Platform India
 (<https://data.gov.in/>, API platform <https://api.data.gov.in/>). IndiaData is
 independent and is not affiliated with, endorsed by, or operated by the
@@ -50,8 +52,25 @@ durable decisions become ADRs in `docs/decisions/`.
 | Source control | Git / GitHub | Versioning, review, catalogue history |
 | Hosting | Vercel | Initial deployment target |
 
-Version pinning and dependency review are deferred to the phase that introduces
-them. No dependencies are installed during Stage 1.
+Version pinning and dependency review apply per phase. Phase 1 installed the
+Next.js, React, Tailwind CSS, ECharts, and Playwright dependencies recorded in
+`package.json`; Phase 2 added no dependency. Later phases add their own after
+review.
+
+## 2.1 Implemented modules (Phase 2)
+
+| Module | Location | Role |
+| --- | --- | --- |
+| OGD catalogue | `src/data/catalogue/ogd-resources.ts` | Allow-list of resources the route may request; records provenance, fields, units, limitations, and verification status |
+| OGD client | `src/lib/ogd/client.ts` | Pure upstream call, timeout, size cap, response validation, and field normalization |
+| Request handler | `src/lib/ogd/handler.ts` | Pure validation, error mapping, pagination, and JSON envelope |
+| Server-only wrapper | `src/lib/server/ogd.ts`, `src/lib/server/env.ts` | Reads `DATA_GOV_IN_API_KEY` behind `import "server-only"` |
+| Route Handler | `src/app/api/ogd/[resourceId]/route.ts` | `GET` entry point using Next 16 async `params` |
+| OGD connection page | `src/app/datasets/mandi-prices/page.tsx`, `src/components/data/live-mandi-explorer.tsx` | Loading, success, empty, and error states with attribution; labels the connection unconfirmed until authenticated access is observed |
+
+The split keeps the core testable without a secret: the pure handler accepts an
+injected `fetch` and API key, while only the server-only wrapper reads the
+environment.
 
 ## 3. System context
 
@@ -120,34 +139,47 @@ remain short-lived and non-authoritative.
 6. Missing or invalid key configuration fails closed with a safe error, not a
    silent fallback to unauthenticated or demo behaviour.
 
-Key rotation, environment separation, and least-privilege review are planned for
-the phase that first enables live calls.
+Rules 1–6 are implemented for `DATA_GOV_IN_API_KEY` and
+`GET /api/ogd/[resourceId]`. The key is read only in
+`src/lib/server/env.ts` (guarded by `import "server-only"`), attached in the
+server-side client, and never present in a response or the client bundle. Key
+rotation and environment separation remain operational tasks.
 
-## 7. Request and data flow (proposed)
+## 7. Request and data flow
+
+### 7.1 Implemented flow (Phase 2)
 
 ```text
-1. Browser → GET /api/datasets?query=…&page=1   (validated, same-origin, no key)
+1. Browser → GET /api/ogd/{resourceId}?limit=…&offset=…
+   (same-origin, no key, no upstream URL)
         ▼
-2. Route Handler (server)
-   ├─ validate + normalize input against allow-lists
-   ├─ check rate limit / request budget
-   ├─ resolve catalogue entry (metadata, verification status)
-   ├─ if not verified → clear "not available" response
-   ├─ build fixed upstream request from config + verified identifiers
-   ├─ attach API key (server env); call OGD with timeout + size cap
-   └─ normalize payload → internal shape
+2. Route Handler → server-only wrapper → pure handler
+   ├─ method must be GET
+   ├─ resourceId must match the UUID pattern and the catalogue allow-list
+   ├─ only `limit` and `offset` accepted, bounded integers
+   ├─ key must exist in the server environment, or fail 503
+   ├─ build fixed upstream URL, attach key server-side
+   ├─ timeout, no redirects, response-size cap
+   └─ validate JSON shape, normalize verified fields, keep missing as null
         ▼
-3. Response envelope
-   ├─ data: normalized records or search results
-   ├─ provenance: source, dataset reference, retrieved-at, licence if known
-   ├─ pagination: page, pageSize, hasMore, total if known
-   └─ warnings: coverage gaps, stale data, transformation notes
+3. Response
+   ├─ data.resource: source, publisher, fields, units, limitations
+   ├─ data.records: normalized rows
+   ├─ data.pagination: limit, offset, returned, total (nullable), hasMore
+   └─ data.retrievedAt / sourceUpdatedAt
         ▼
-4. Browser → render table / chart / map with provenance visible
+4. Browser → table with attribution, units caveat, retrieval time, and
+   explicit loading/empty/error states
 ```
 
-Failure at any step produces the standard error envelope. Upstream behaviour that
-does not match the verified shape is treated as a failure, not coerced.
+Failure at any step produces a safe error envelope. Upstream behaviour that does
+not match the expected shape is a failure, not coerced into data. No demo data is
+substituted.
+
+### 7.2 Proposed wider flow
+
+The planned `/api/datasets` search surface remains unimplemented; see
+`docs/API-CONTRACTS.md` §3.
 
 ## 8. Caching considerations
 
@@ -167,30 +199,37 @@ guarantee that it cannot become an archive of dataset records.
 
 | Variable (name only) | Scope | Purpose |
 | --- | --- | --- |
-| `OGD_API_KEY` | Server | Authenticates server-side OGD API calls |
-| `OGD_API_BASE_URL` | Server | Allow-listed upstream base, from configuration |
+| `DATA_GOV_IN_API_KEY` | Server | Authenticates server-side OGD API calls |
 | `NEXT_PUBLIC_APP_URL` | Public | Canonical app URL for metadata and links |
 
-`.env.example` lists names and comments only — never values. `.env*` files with
-values are never committed. Client-exposed variables are assumed public and
-contain no secrets. Diagnostic logs redact keys and key-bearing query parameters.
-Secrets are configured per environment (local, preview, production) and never
-shared across them.
+The upstream base URL is a fixed constant (`https://api.data.gov.in`), not an
+environment variable; it is injectable only in tests. `.env.example` contains only
+`DATA_GOV_IN_API_KEY=` and no other assignment. `.env*` files with values are never
+committed. Client-exposed variables are assumed public and contain no secrets.
+`scripts/check-secrets.mjs` scans tracked and untracked non-ignored files, Git
+history, and built client assets for key names and key-bearing query strings.
+Diagnostic logs contain only stable error codes. Secrets are configured per
+environment (local, preview, production) and never shared across them.
 
-## 10. Deployment on Vercel (planned)
+## 10. Deployment on Vercel
 
 - Next.js App Router deploys with server rendering and Route Handlers as
-  server-side functions.
+  server-side functions. The OGD route declares `runtime = "nodejs"` and
+  `dynamic = "force-dynamic"`.
 - No persistent filesystem is assumed; the app must not rely on local disk for
   state, which reinforces the no-permanent-storage rule.
-- Environment variables are set per environment; the OGD key is server-scoped and
-  never exposed to the client bundle.
+- `DATA_GOV_IN_API_KEY` is configured per environment in Vercel and is server-scoped;
+  it is never exposed to the client bundle.
 - Preview deployments are untrusted and must not receive production credentials
   or broader upstream access than needed.
 - Serverless limits (timeout, memory, cold start) constrain upstream call design;
-  endpoints set explicit timeouts shorter than platform limits.
+  the implemented client uses an 8-second timeout and no redirects.
+- Responses set `Cache-Control: no-store`; there is no cache layer or archive.
 - Build-time catalogue reads are acceptable because the catalogue is versioned in
   the repository, not a database.
+- **Post-deployment check required:** confirm an authenticated OGD response on the
+  deployed environment before promoting the connection from `connected-unconfirmed`
+  to `verified-api`. Local verification could not use the Vercel secret.
 
 ## 11. Playwright MCP integration
 
@@ -206,7 +245,7 @@ a substitute for committed Playwright Test coverage; any content it surfaces is 
 data; the RCE-equivalent `browser_run_code_unsafe` tool is denied by permission; and it must
 be pointed at the local app with fixtures, never at live OGD endpoints.
 
-## 12. Directory responsibilities (proposed)
+## 12. Directory responsibilities
 
 | Path | Responsibility | Primary owner |
 | --- | --- | --- |
@@ -244,7 +283,7 @@ how catalogue files are structured and validated in CI; whether map boundary dat
 is included and from which permissible source; rate-limit thresholds and storage;
 preview-environment credential policy.
 
-**Status:** proposed architecture — not implemented. No stack component is
-installed, no endpoint exists, no dataset is connected, and no catalogue entry is
-verified. All statements describe intended design for review, not observed
-behaviour.
+**Status:** Phase 1 frontend implemented; one Phase 2 endpoint, catalogue entry, and
+OGD connection page implemented. The entry is `connected-unconfirmed`: authenticated
+upstream success has not been observed locally and must be confirmed after deployment.
+The wider API surface, caching, and production-grade rate limiting remain proposed.

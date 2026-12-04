@@ -1,12 +1,16 @@
 # IndiaData — Testing
 
-> **Phase 1 implemented.** A Playwright Test suite now exists under `e2e/` and runs
-> against the built app. Unit and integration suites are still planned for later
-> phases. Where this document and `AGENTS.md` disagree, `AGENTS.md` wins.
+> **Phase 1 and Phase 2 tests implemented.** A Playwright Test suite exists under
+> `e2e/` and runs against the built app. Phase 2 added contract-style unit tests
+> under `tests/unit/` using a separate Playwright config. Where this document and
+> `AGENTS.md` disagree, `AGENTS.md` wins.
 
-**Status:** Phase 1 — E2E suite implemented and executed; unit/integration planned.
-**Named tooling:** Playwright Test (installed, Phase 1), Playwright MCP when used by agents. Every
-other tool named here is proposed, not approved.
+**Status:** Phase 1 — E2E suite implemented and executed. Phase 2 — API contract
+tests and OGD-page E2E tests implemented and executed. Full integration suites and
+CI remain planned.
+**Named tooling:** Playwright Test (installed; used as the runner for browser, unit,
+and contract tests), Playwright MCP when used by agents. Every other tool named here
+is proposed, not approved.
 
 ---
 
@@ -44,8 +48,26 @@ filter, and ranking comparators including ties.
 **Do not test:** framework internals, library behaviour, generated types, or markup snapshots
 standing in for behaviour.
 
-**Runner:** not yet selected. It requires a dependency decision recorded as an ADR before
-installation.
+**Runner:** Playwright Test, via `playwright.unit.config.ts` and `npm run test:unit`.
+No new dependency was needed because `@playwright/test` is already installed. Tests
+run in Node and do not start the Next.js server.
+
+**Phase 2 coverage — `tests/unit/ogd-handler.spec.ts` (21 tests):** the key loader
+accepts only a non-empty `DATA_GOV_IN_API_KEY` and ignores a `NEXT_PUBLIC_*` variant;
+missing key returns a safe `503` without an upstream call; the key is attached only to the
+upstream `api-key` parameter and never in the response; authentication failure maps
+to `502`; invalid and unknown resource IDs are rejected before upstream; invalid
+pagination and unknown parameters are rejected; timeout maps to `504`; upstream
+`5xx` maps to `502`; upstream `429` maps to `503`; upstream `404` maps to a safe
+`502`; a refused redirect maps to a safe `502`; invalid JSON and malformed record
+lists are rejected; an oversized upstream response is rejected by the Content-Length
+pre-check and by the streaming cap when no length is supplied; an upstream cannot
+return more rows than requested; an empty result is a successful empty page rather
+than zero; pagination derives `hasMore` from the source total; a page `count` is not
+mistaken for a collection total; missing values stay `null` while `0` is preserved;
+and no catalogue entry may claim `verified-api` without an observed authenticated
+response; the current entry is explicitly pinned as `connected-unconfirmed`. All
+upstream calls are injected fakes; no test contacts OGD or needs a real key.
 
 ## 4. Integration testing
 
@@ -66,18 +88,20 @@ hook) and the config then starts the production server with `npm run start`, run
 against `http://127.0.0.1:3000` in two projects: Desktop Chrome and a mobile profile
 (Pixel 5).
 
-**Phase 1 coverage (78 tests, all passing when last executed):**
+**Coverage (96 tests, all passing when last executed: 2026-12-04, exit 0):**
 
 | File | Covers |
 | --- | --- |
 | `e2e/homepage.spec.ts` | Branding, tagline, independence note, primary navigation, homepage sections, demo labels, category shortcuts, footer links |
 | `e2e/search.spec.ts` | Homepage search submit, matching results, no-results state, invalid category fallback, clear button |
 | `e2e/routes.spec.ts` | All 11 route shells load with an h1, no critical console errors, 404 page, skip link |
-| `e2e/responsive.spec.ts` | Mobile drawer, no horizontal overflow at 375/768/1440, navigation and search present at each breakpoint |
-| `e2e/a11y.spec.ts` | Single h1, focus indicators, labelled search input, demo label, chart description, button names, skip link |
+| `e2e/responsive.spec.ts` | Mobile drawer, no horizontal overflow at 375/768/1440, navigation and search present at each breakpoint, and a no-overflow sweep across all routes at 375px and 768px |
+| `e2e/a11y.spec.ts` | Single h1, heading levels never skip downward, focus indicators, label association, demo label, chart description, button names, skip link |
+| `e2e/chart.spec.ts` | ECharts canvas renders with non-zero size; the data-table fallback opens and exposes the caption, headers, and synthetic values |
+| `e2e/live-data.spec.ts` | OGD connection page renders records, attribution, units caveat, retrieval time, an unconfirmed-auth notice, and "Not available" for missing values; the browser never requests `api.data.gov.in` and the page contains no key name or key-bearing URL; distinct empty state; safe error state and retry. The IndiaData endpoint is mocked with `page.route`, so no test contacts OGD. |
 
-**Planned scope for later phases:** dataset detail → chart interaction → provenance
-visible; empty and error states beyond the Phase 1 shells.
+**Planned scope for later phases:** chart interaction over live data; provenance
+across a broader catalogue; maps and comparisons.
 
 **Conventions:** tests in `e2e/**`; role-, label-, and stable CSS locators; no
 `waitForTimeout` — wait on state; each test creates its own state; traces and
@@ -88,7 +112,8 @@ use `input[type="search"]` and text-based assertions instead.
 ## 6. Playwright MCP — configured (owner-approved)
 
 Configured in `opencode.json` under `mcp.servers.playwright` as a local server running
-`npx -y @playwright/mcp@latest --headless`. It is a **tool for agents**, not a test runner: use it
+`npx -y @playwright/mcp@0.0.86 --headless` (pinned to the reviewed version in
+`opencode.json`). It is a **tool for agents**, not a test runner: use it
 to drive a browser while investigating a bug, and to capture accessibility snapshots plus console
 and network evidence during review.
 
@@ -102,10 +127,12 @@ and network evidence during review.
 
 ## 7. Browser testing
 
-Chromium first, then Firefox and WebKit once an app shell exists; broadening the matrix is a phase
-decision, not a Stage 1 one. ECharts and Leaflet output must be verified through accessible text or
-exported data, not pixel comparison. Map interactions must be keyboard-reachable and degrade to a
-table or list where possible. State honestly if behaviour depends on JavaScript.
+Chromium is the current matrix (desktop and a Pixel 5 mobile profile). Firefox and
+WebKit can be added later; broadening the matrix is a phase decision, not a Phase 1
+one. ECharts and Leaflet output must be verified through accessible text or
+exported data, not pixel comparison. Map interactions must be keyboard-reachable and
+degrade to a table or list where possible. State honestly if behaviour depends on
+JavaScript.
 
 ## 8. Responsive testing
 
@@ -205,23 +232,32 @@ integration → Playwright E2E against a local production build → upload artif
 - Test parallelism must not create shared-state flakiness; isolate data per worker.
 - Vercel preview deployments may be tested, but only against fixtures.
 
-## 17. Planned npm scripts
+## 17. npm scripts (actual)
 
-These names are **proposed and do not exist** — no `package.json` has been created in Stage 1.
+`package.json` exists. These scripts are real and were used during Phase 1:
+
+| Script | Behaviour |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Production build (`next build`) |
+| `npm run start` | Serve the production build (`next start`) |
+| `npm run lint` | ESLint over the repository (`eslint .`) |
+| `npm run typecheck` | TypeScript check with no emit (`tsc --noEmit`) |
+| `npm run check:secrets` | Scan tracked and untracked non-ignored files, Git history, and built client assets for key material; `.env.local` remains local-only |
+| `npm run test:unit` | Run `tests/unit/**` in Node via `playwright.unit.config.ts`; no server, no live network |
+| `npm run test:e2e` | Run Playwright Test; `pretest:e2e` runs `npm run build` first |
+
+Still **planned and not present** (require the matching dependencies, an approved
+plan, and an ADR before they are added):
 
 | Script | Intended behaviour |
 | --- | --- |
-| `npm run lint` | ESLint over `src/`, `tests/`, `e2e/` |
-| `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Unit + integration |
-| `npm run test:unit` | `tests/unit/**` |
 | `npm run test:integration` | `tests/integration/**` |
-| `npm run test:e2e` | Playwright Test, headless |
 | `npm run test:e2e:ui` | Playwright UI mode, local debugging |
 | `npm run test:ci` | Type-check, lint, unit, integration, E2E |
 
-Adding them requires the matching dependencies, an approved plan, and an ADR. Until then no test
-command can run and no result may be claimed.
+Until a planned script exists, do not claim its result.
 
 ## 18. Open questions (need decisions, not assumptions)
 

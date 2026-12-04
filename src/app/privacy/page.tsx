@@ -6,7 +6,7 @@ import { PageContainer } from "@/components/ui/section";
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "What the IndiaData Phase 1 preview does and does not collect. No accounts, no analytics, and local-only search.",
+    "What the IndiaData preview does and does not collect. No accounts, no analytics, a client-side demonstration search, and a server-side OGD data route.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <>
       <PageHeader
         title="Privacy"
-        description="The Phase 1 preview is built to collect as little as possible."
+        description="The preview is built to collect as little as possible."
         breadcrumbs={[
           { href: "/", label: "Home" },
           { label: "Privacy" },
@@ -26,18 +26,32 @@ export default function PrivacyPage() {
         <Prose>
           <h2>What this preview collects</h2>
           <p>
-            The Phase 1 preview has no accounts, no sign-in, no contact forms, and
-            no analytics or advertising scripts. It does not set application
+            The preview has no accounts, no sign-in, no contact forms, and no
+            analytics or advertising scripts. It does not set application
             cookies.
           </p>
 
           <h2>Search</h2>
           <p>
-            Dataset search runs entirely in your browser over a small static
-            demonstration collection. Your query is not sent to an IndiaData
-            server, and it is not logged by the application. The query may appear
-            in the page URL when you submit a search, so treat that URL as
+            Dataset filtering runs in your browser over a small static
+            demonstration collection; there is no server-side search service and
+            IndiaData does not log or store your query. When you submit a search,
+            the query is added to the page URL (for example
+            <code>/explore?q=education</code>). That page is requested from the
+            server, so a hosting provider may record the requested path, including
+            the query, in standard technical request logs. Treat a search URL as
             shareable content.
+          </p>
+
+          <h2>OGD dataset requests</h2>
+          <p>
+            Opening the daily mandi price page sends a request from your browser
+            to IndiaData&rsquo;s own <code>/api/ogd/</code> route with a resource
+            identifier and pagination parameters. IndiaData&rsquo;s server adds
+            the OGD API key and requests the allow-listed resource from the OGD
+            Platform India. The key is not sent to your browser. The request does
+            not include account, contact, or location data. Standard hosting logs
+            may record the requested path and technical request data.
           </p>
 
           <h2>Hosting</h2>
@@ -56,8 +70,8 @@ export default function PrivacyPage() {
 
           <h2>Changes</h2>
           <p>
-            This page will be revised when accounts, saved views, or server-side
-            dataset requests are introduced.
+            This page will be revised when accounts, saved views, additional
+            connected datasets, or other server-side data requests are introduced.
           </p>
         </Prose>
       </PageContainer>

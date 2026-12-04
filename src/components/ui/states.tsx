@@ -41,7 +41,7 @@ function StatePanel({
       >
         {icon ?? <Icon name="info" />}
       </div>
-      <h3 className="text-base font-semibold text-ink-900">{title}</h3>
+      <h2 className="text-base font-semibold text-ink-900">{title}</h2>
       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-600">
         {description}
       </p>

@@ -41,11 +41,11 @@ export function Hero() {
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-blue-100">
               <li className="flex items-center gap-1.5">
                 <Icon name="check" className="h-3.5 w-3.5" />
-                Demonstration catalogue only
+                Demo catalogue plus one OGD connection
               </li>
               <li className="flex items-center gap-1.5">
                 <Icon name="check" className="h-3.5 w-3.5" />
-                No live OGD connection yet
+                Server-side OGD requests — auth pending
               </li>
               <li className="flex items-center gap-1.5">
                 <Icon name="check" className="h-3.5 w-3.5" />

@@ -7,7 +7,7 @@ import { site } from "@/config/site";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "How IndiaData discovers, verifies, and presents Indian public datasets, and what Phase 1 currently includes.",
+    "How IndiaData discovers, verifies, and presents Indian public datasets, and what is currently implemented.",
   alternates: { canonical: "/how-it-works" },
 };
 
@@ -37,7 +37,7 @@ export default function HowItWorksPage() {
             },
             {
               title: "3. Present",
-              body: "Verified values are fetched on demand through the server-side API layer. Provenance, units, and limitations are shown beside the figure. Missing values are never converted to zero.",
+              body: "Once a dataset is verified, its values are requested on demand through the server-side API layer. Provenance, units, and limitations are shown beside the figure. Missing values are never converted to zero.",
             },
             {
               title: "4. Cite",
@@ -60,19 +60,30 @@ export default function HowItWorksPage() {
 
         <div className="mt-10 rounded-card border border-border bg-white p-6">
           <Prose>
-            <h2>What Phase 1 includes</h2>
+            <h2>What is implemented now</h2>
             <ul>
               <li>The application shell, design tokens, and responsive layout.</li>
               <li>Navigation, route shells, and reusable components.</li>
               <li>A labelled demonstration catalogue and local search.</li>
-              <li>Automated browser tests and accessibility basics.</li>
+              <li>
+                One catalogue-listed OGD resource requested on demand through a
+                server-side route, with source attribution, limitations, and an
+                unconfirmed-auth notice.
+              </li>
+              <li>Automated browser tests, API tests, and accessibility basics.</li>
             </ul>
-            <h2>What Phase 1 does not include</h2>
+            <h2>What is not included yet</h2>
             <ul>
-              <li>No live OGD API connection and no API key.</li>
-              <li>No database and no stored dataset records.</li>
+              <li>
+                Only one OGD-connected dataset; the rest of the catalogue remains
+                demonstration content.
+              </li>
+              <li>No database and no stored or historical dataset records.</li>
               <li>No state dashboards, comparisons, rankings, or real charts.</li>
-              <li>No claim that any dataset is live or verified.</li>
+              <li>
+                No production-grade rate limiting; that needs an external
+                service and is documented as a limitation.
+              </li>
             </ul>
             <p>
               Source data, when connected, will come from the{" "}

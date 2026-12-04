@@ -17,7 +17,7 @@ export default function CategoriesPage() {
     <>
       <PageHeader
         title="Categories"
-        description="IndiaData is organised around twenty themes. Each category will hold verified datasets once the catalogue and API integration phases are authorized."
+        description="IndiaData is organised around twenty themes. One catalogue-listed dataset has an OGD connection configured; the remaining category entries are navigation previews."
         breadcrumbs={[
           { href: "/", label: "Home" },
           { label: "Categories" },
@@ -27,8 +27,9 @@ export default function CategoriesPage() {
 
       <PageContainer className="py-10 sm:py-12">
         <DemoNotice>
-          Category names are real navigation labels. The records they currently
-          lead to are demonstration placeholders, not verified datasets.
+          Category names are real navigation labels. Most records they currently
+          lead to are demonstration placeholders, not verified datasets. The one
+          OGD-connected dataset is labelled separately in Explore.
         </DemoNotice>
 
         <div className="mt-10 space-y-10">

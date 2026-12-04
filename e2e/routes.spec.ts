@@ -18,11 +18,14 @@ test.describe("Route shells", () => {
   for (const route of routes) {
     test(`loads ${route.path} without errors`, async ({ page }) => {
       const messages: string[] = [];
+      const pageErrors: string[] = [];
       page.on("console", (message) => {
         if (message.type() === "error") messages.push(message.text());
       });
+      page.on("pageerror", (error) => pageErrors.push(error.message));
 
-      await page.goto(route.path);
+      const response = await page.goto(route.path);
+      expect(response?.status(), `${route.path} should return 200`).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(
         page.getByRole("heading", { level: 1 }),
@@ -33,11 +36,13 @@ test.describe("Route shells", () => {
         (m) => !m.includes("favicon") && !m.includes("extension"),
       );
       expect(critical).toEqual([]);
+      expect(pageErrors).toEqual([]);
     });
   }
 
   test("404 page renders an empty state", async ({ page }) => {
-    await page.goto("/definitely-not-a-real-route");
+    const response = await page.goto("/definitely-not-a-real-route");
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: /Page not found/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /Back to the homepage/i })).toBeVisible();
   });

@@ -1,14 +1,13 @@
 # IndiaData — API Contracts
 
-> **Proposed contract — not implemented.**
-> No endpoint in this document exists. These are planned contracts for review
-> during Stage 1. JSON fragments are *shape illustrations only*: not captured
-> responses, and no identifier, field, or value in them is real. Upstream OGD
-> paths, parameters, and resource identifiers are deliberately absent because
-> none have been verified.
+> **Mixed status.** Section 16 documents the one endpoint implemented in Phase 2
+> and is authoritative for it. Sections 3–14 remain the proposed wider surface and
+> are **not implemented**. No JSON fragment in the proposed sections is a captured
+> response.
 
-**Status:** Proposed. Nothing built.
-**Owner (planned):** backend.
+**Status:** One endpoint implemented (`GET /api/ogd/[resourceId]`); wider surface
+proposed.
+**Owner:** backend.
 **Related:** `docs/ARCHITECTURE.md`, `docs/DATA-DISCOVERY.md`, `AGENTS.md` §5–6.
 
 ## 1. Scope
@@ -47,7 +46,8 @@ external, untrusted dependency whose behaviour must be verified before use (see
 
 ## 3. Proposed endpoint surface
 
-Planned IndiaData routes. Names may change; none is implemented.
+Planned IndiaData routes for later phases. Names may change; none of the routes in
+this table is implemented. The implemented endpoint is documented in §16.
 
 | Method | Proposed path | Purpose | Status |
 | --- | --- | --- | --- |
@@ -238,8 +238,111 @@ migration note; additive fields are preferred over renames; error codes are stab
 identifiers while messages may change; and contract changes are reflected here
 before implementation, not after.
 
-## 15. Status
+## 15. Status of the proposed surface
 
-**Proposed contract — not implemented.** No route handler exists, no upstream call
-has been made, and no dataset is verified or connected. All limits, codes, and
-shapes are proposals for review.
+**Proposed — not implemented.** None of §3–§14 is built. The implemented endpoint
+is described in §16.
+
+## 16. Implemented endpoint — `GET /api/ogd/[resourceId]`
+
+Implemented in Phase 2. It is the only server-side data endpoint, and it accepts
+only resources present in the catalogue allow-list
+(`src/data/catalogue/ogd-resources.ts`). It is deliberately narrow: a caller
+supplies a resource identifier, never an upstream URL, path, host, or query.
+
+### 16.1 Request
+
+| Aspect | Rule |
+| --- | --- |
+| Method | `GET` only; other methods return `405` with `Allow: GET` |
+| Path | `/api/ogd/{resourceId}` where `{resourceId}` must match the UUID pattern |
+| Allow-list | The identifier must equal a catalogue resource ID; otherwise `404` |
+| Query parameters | Only `limit` and `offset`; anything else returns `400` |
+| `limit` | Integer 1–100, default 20; `limit=0`, negatives, fractions, and text rejected |
+| `offset` | Integer 0–5000, default 0; negative and out-of-range values rejected |
+| Duplicate parameters | Rejected with `400` |
+| Body | Not read; the route is read-only |
+
+### 16.2 Upstream call
+
+- Base URL is fixed (`https://api.data.gov.in`); it is not configurable from the
+  environment in production and is injectable only in tests.
+- The server adds `api-key`, `format=json`, `limit`, and `offset`.
+- Timeout: 8 seconds via `AbortSignal.timeout`.
+- Redirects are refused; response bodies are capped at 2,000,000 characters.
+  The cap is enforced while the body is streamed, so a missing or dishonest
+  `Content-Length` cannot force an unbounded buffer.
+- The response must be JSON with a `records` (or `data`) array; malformed shapes
+  fail instead of producing partial data. The accepted shape is provisional until
+  the first authenticated response is observed.
+- The key is read only by `src/lib/server/env.ts` (`import "server-only"`) from
+  `DATA_GOV_IN_API_KEY`. It is never logged, returned, or serialized.
+- Logging is limited to stable error codes. Upstream URLs, bodies, and headers are
+  never logged.
+
+### 16.3 Success response
+
+```json
+{
+  "data": {
+    "resource": { "catalogueId": "…", "resourceId": "…", "sourceUrl": "…", "limitations": [] },
+    "fields": [{ "key": "…", "sourceName": "…", "label": "…", "type": "…", "unit": null }],
+    "records": [{ "state": "…" }],
+    "pagination": { "limit": 20, "offset": 0, "returned": 1, "total": null, "hasMore": false },
+    "retrievedAt": "2026-12-04T12:00:00.000Z",
+    "sourceUpdatedAt": null
+  }
+}
+```
+
+- Records use IndiaData field keys, mapped from the published source field names.
+- Missing, empty, and omitted values are `null`; `0` and `"0"` are preserved.
+- No numeric conversion, rounding, aggregation, or unit conversion is applied.
+- `total` is `null` when the source does not report a usable count. When `total`
+  is unknown, `hasMore` is a provisional heuristic: a full page reports `true`, so
+  a full final page costs one extra empty request.
+- `Cache-Control: no-store` is always set; nothing is persisted or cached.
+
+### 16.4 Error responses
+
+Errors use `{ "error": { "code": "…", "message": "…" } }` with a safe message.
+
+| Code | HTTP | Cause |
+| --- | --- | --- |
+| `METHOD_NOT_ALLOWED` | 405 | Non-`GET` method |
+| `INVALID_RESOURCE_ID` | 400 | Identifier does not match the UUID pattern |
+| `RESOURCE_NOT_FOUND` | 404 | Identifier is valid but not in the allow-list |
+| `INVALID_QUERY` | 400 | Unknown or duplicate query parameter |
+| `INVALID_PAGINATION` | 400 | `limit`/`offset` outside the allowed range |
+| `LIVE_DATA_UNAVAILABLE` | 503 | `DATA_GOV_IN_API_KEY` is not configured |
+| `UPSTREAM_AUTH` | 502 | OGD rejected the server credentials |
+| `UPSTREAM_TIMEOUT` | 504 | Upstream exceeded the timeout |
+| `UPSTREAM_RATE_LIMITED` | 503 | Upstream returned `429` |
+| `UPSTREAM_NOT_FOUND` | 502 | Upstream returned `404` |
+| `UPSTREAM_UNAVAILABLE` | 502 | Upstream returned another error or was unreachable |
+| `UPSTREAM_INVALID_RESPONSE` | 502 | Non-JSON, oversized, or structurally invalid response |
+| `INTERNAL_ERROR` | 500 | Unclassified server failure |
+
+No error body contains the key, an upstream URL, an upstream body, or a stack
+trace.
+
+### 16.5 Known limitations
+
+- **No production-grade rate limiting.** No reliable shared limiter is available
+  without an external service, and an in-memory counter on serverless functions
+  would give a false sense of protection. The endpoint relies on the fixed
+  allow-list, bounded paging, timeouts, and size caps, but any anonymous client can
+  still drive upstream calls and consume the shared OGD quota. Treat it as
+  abuse-exposed until a shared limiter (platform WAF/edge control or external store)
+  exists; do not give it broad public exposure before then.
+- **Authenticated upstream success was not observed in local verification.** The
+  OGD key is configured only in Vercel. The endpoint exists and responded to an
+  invalid test key with an authentication challenge, and the published field list
+  is recorded in the catalogue. The entry is therefore `connected-unconfirmed`, and
+  the UI labels it that way. The authenticated response, total semantics, and
+  missing-value sentinels must be confirmed after deployment before the entry is
+  promoted to `verified-api`. Until then, do not claim a successful live fetch.
+- **One resource only.** This is not a general OGD proxy and does not expose the
+  wider catalogue.
+- **No persistence.** There is no database, cache, or historical archive; each
+  request fetches current source data.
