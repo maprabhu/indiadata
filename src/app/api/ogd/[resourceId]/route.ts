@@ -6,11 +6,11 @@ import { handleVerifiedOgdRequest } from "@/lib/server/ogd";
  * The browser calls only this IndiaData endpoint. The server adds the API key
  * to the upstream request; the key never reaches the browser.
  */
-export const runtime = "nodejs";
+// The OGD endpoint refuses connections from Vercel's default iad1 (US East)
+// serverless region. The Edge runtime executes at the nearest edge (bom1 in
+// India), which is the network path the source accepts.
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
-// Keep the upstream request close to the source. The default Vercel region is
-// iad1 (US East); the OGD endpoint is in India.
-export const preferredRegion = "bom1";
 
 export async function GET(
   request: Request,
